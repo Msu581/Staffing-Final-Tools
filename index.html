@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verification Suite — Controller of Examinations</title>
+<meta name="description" content="Entry point for the examination verification tools used by the Controller of Examinations office.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+
+<!-- Theme is applied before first paint so the page never flashes the wrong mode. -->
+<script>
+(function () {
+  try {
+    var stored = localStorage.getItem("vsuite.theme");
+    /* Light is the default. The system preference is no longer used, so a
+       first visit always opens in light mode; dark is only applied when the
+       user has chosen it before with the toggle. */
+    var theme = (stored === "dark" || stored === "light") ? stored : "light";
+    document.documentElement.setAttribute("data-theme", theme);
+  } catch (e) {
+    document.documentElement.setAttribute("data-theme", "light");
+  }
+})();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!-- seasonal background layer (add-on, loads after style.css so it can tint the accent) -->
+<link rel="stylesheet" href="season.css">
+</head>
+<script src="mirage-companion-widget.js" defer></script>
+<!-- riso dot cursor trail (decorative, theme-aware; delete this line to remove it) -->
+<script src="riso-trail.js" defer></script>
+<body class="is-booting">
+
+<!-- ============================================================
+     BOOT GATE — shown while the session check runs.
+     Neither the login screen nor the portal is rendered until
+     script.js decides which one to show.
+     ============================================================ -->
+<div class="boot" id="boot" role="status" aria-live="polite">
+  <span class="boot__mark" aria-hidden="true"></span>
+  <p class="boot__text">Checking session</p>
+</div>
+
+
+<!-- ============================================================
+     SIGN-IN
+     ============================================================ -->
+<main class="auth" id="login" hidden>
+
+  <section class="auth__brand">
+    <div class="auth__brandInner">
+
+      <div class="auth__top">
+        <div class="brandmark">
+          <img src="assets/logo.png" alt="" class="brandmark__img" data-logo>
+          <span class="brandmark__fallback" data-logo-fallback hidden aria-hidden="true">MSU</span>
+          <span class="brandmark__text">
+            <strong data-org-name>Medhavi Skills University</strong>
+            <span data-org-unit>Controller of Examinations</span>
+          </span>
+        </div>
+
+        <button type="button" class="theme-toggle theme-toggle--onSlab" data-theme-toggle
+                role="switch" aria-checked="false" aria-label="Dark theme" title="Switch to dark theme">
+          <span class="sky" aria-hidden="true">
+            <span class="sky__stars"><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="sky__sun"></span>
+            <span class="sky__moon"></span>
+            <span class="sky__cloud sky__cloud--1"></span>
+            <span class="sky__cloud sky__cloud--2"></span>
+          </span>
+        </button>
+      </div>
+
+      <p class="auth__label">Internal access</p>
+
+      <h1 class="auth__title">Verification <em>Suite</em></h1>
+
+      <p class="auth__lede">
+        A single entry point for the examination office's eleven tools, on two
+        pages. Sign in with the credentials issued to your team.
+      </p>
+
+      <p class="auth__page">Page 1 <span data-page-name="sectoral">Sectoral Code (OLD)</span></p>
+      <dl class="auth__facts">
+        <div>
+          <dt>Tool 01</dt>
+          <dd>Gradesheet ↔ TR verification</dd>
+        </div>
+        <div>
+          <dt>Tool 02</dt>
+          <dd>White vs original, SGPA, withheld &amp; failed</dd>
+        </div>
+        <div>
+          <dt>Tool 03</dt>
+          <dd>Consolidated marksheet audit</dd>
+        </div>
+        <div>
+          <dt>Tool 04</dt>
+          <dd>Provisional result (regular + improvement)</dd>
+        </div>
+        <div>
+          <dt>Tool 05</dt>
+          <dd>TR / Truscholar semester eligibility</dd>
+        </div>
+        <div>
+          <dt>Tool 06</dt>
+          <dd>Gradesheet ↔ TR + improvement / supplementary re-check</dd>
+        </div>
+      </dl>
+
+      <p class="auth__page">Page 2 <span data-page-name="staffing">Staffing Code</span></p>
+      <dl class="auth__facts">
+        <div>
+          <dt>Tool 01</dt>
+          <dd>TR ↔ marksheet, signatures and learner details</dd>
+        </div>
+        <div>
+          <dt>Tool 02</dt>
+          <dd>White vs original, images and QR</dd>
+        </div>
+        <div>
+          <dt>Tool 03</dt>
+          <dd>Exam notices from the schedule</dd>
+        </div>
+        <div>
+          <dt>Tool 04</dt>
+          <dd>Attendance, jury and evaluation sheets</dd>
+        </div>
+        <div>
+          <dt>Tool 05</dt>
+          <dd>TruScholar to NAD conversion</dd>
+        </div>
+      </dl>
+
+      <p class="auth__note">
+        Access is limited to staff of the examination office. Do not share
+        these credentials outside the team.
+      </p>
+    </div>
+  </section>
+
+  <section class="auth__panel">
+    <div class="slip" id="slip">
+      <header class="slip__head">
+        <span class="slip__form">Form COE&nbsp;/ Access</span>
+        <span class="slip__serial" data-serial>—</span>
+      </header>
+
+      <h2 class="slip__title">Sign in</h2>
+      <p class="slip__sub">Enter your staff ID and password to open the suite.</p>
+
+      <form class="form" id="loginForm" novalidate>
+        <div class="field">
+          <label for="userId">Staff ID</label>
+          <input type="text" id="userId" name="userId"
+                 autocomplete="username" autocapitalize="none"
+                 spellcheck="false" required
+                 aria-describedby="formError">
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="field__row">
+            <input type="password" id="password" name="password"
+                   autocomplete="current-password" required
+                   aria-describedby="formError">
+            <button type="button" class="reveal-btn" id="togglePassword"
+                    aria-pressed="false" aria-label="Show password">Show</button>
+          </div>
+        </div>
+
+        <label class="check">
+          <input type="checkbox" id="keepSignedIn">
+          <span>Keep me signed in on this device</span>
+        </label>
+
+        <p class="form__error" id="formError" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn--primary btn--block" id="submitBtn">
+          <span class="btn__label">Sign in</span>
+        </button>
+      </form>
+
+      <p class="slip__foot">
+        Trouble signing in? Use the updated ID and password that has been provided.
+      </p>
+
+      <!-- authentication confirmation state (id, class and .is-on hook unchanged) -->
+      <div class="stamp" id="stamp" aria-hidden="true">
+        <div class="stamp__ink">
+          <span class="stamp__sigil" aria-hidden="true">
+            <svg viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="23" cy="23" r="21" stroke="currentColor" stroke-width="1" opacity=".18"/>
+              <circle class="stamp__ring" cx="23" cy="23" r="21" stroke="currentColor" stroke-width="1.25"
+                      stroke-linecap="round" transform="rotate(-90 23 23)"/>
+              <path class="stamp__tick" d="M15 23.4 L20.6 29 L31 18.6" stroke="currentColor"
+                    stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter"/>
+            </svg>
+          </span>
+          <span class="stamp__word">Authenticated</span>
+          <span class="stamp__line">Verification complete</span>
+          <span class="stamp__meta" data-stamp-time></span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+
+<!-- ============================================================
+     PORTAL (protected)
+     ============================================================ -->
+<div class="app" id="app" hidden>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap site-header__inner">
+      <a class="brandmark brandmark--sm" href="#overview" data-section="overview">
+        <img src="assets/logo.png" alt="" class="brandmark__img" data-logo>
+        <span class="brandmark__fallback" data-logo-fallback hidden aria-hidden="true">MSU</span>
+        <span class="brandmark__text">
+          <strong>Verification Suite</strong>
+          <span data-org-unit>Controller of Examinations</span>
+        </span>
+      </a>
+
+      <nav class="nav" id="primaryNav" aria-label="Sections">
+        <a href="#overview" class="nav__link" data-nav data-section="overview">Overview</a>
+        <a href="#tools" class="nav__link" data-nav data-section="tools">Tools</a>
+        <a href="#workflow" class="nav__link" data-nav data-section="workflow">How it works</a>
+        <a href="#about" class="nav__link" data-nav data-section="about">About</a>
+      </nav>
+
+      <button type="button" class="theme-toggle" data-theme-toggle
+              role="switch" aria-checked="false" aria-label="Dark theme" title="Switch to dark theme">
+        <span class="sky" aria-hidden="true">
+          <span class="sky__stars"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="sky__sun"></span>
+          <span class="sky__moon"></span>
+          <span class="sky__cloud sky__cloud--1"></span>
+          <span class="sky__cloud sky__cloud--2"></span>
+        </span>
+      </button>
+
+      <div class="site-header__user">
+        <span class="userchip" title="Signed in">
+          <span class="userchip__dot" aria-hidden="true"></span>
+          <span data-current-user>—</span>
+        </span>
+        <button type="button" class="btn btn--ghost btn--sm" id="logoutBtn">Sign out</button>
+      </div>
+
+      <button type="button" class="menu-btn" id="menuBtn"
+              aria-expanded="false" aria-controls="mobileNav" aria-label="Open menu">
+        <span aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <!-- page switcher: names come from CONFIG.PAGES in script.js -->
+    <nav class="pages" aria-label="Pages">
+      <div class="wrap pages__inner">
+        <button type="button" class="pages__tab" data-page-go="sectoral" aria-current="page"><b>Page 1</b> <span data-page-name="sectoral">Sectoral Code (OLD)</span></button>
+        <button type="button" class="pages__tab" data-page-go="staffing"><b>Page 2</b> <span data-page-name="staffing">Staffing Code</span></button>
+      </div>
+    </nav>
+
+    <div class="mobile-nav" id="mobileNav" hidden>
+      <a href="#overview" class="mobile-nav__link" data-nav data-section="overview">Overview</a>
+      <a href="#tools" class="mobile-nav__link" data-nav data-section="tools">Tools</a>
+      <a href="#workflow" class="mobile-nav__link" data-nav data-section="workflow">How it works</a>
+      <a href="#about" class="mobile-nav__link" data-nav data-section="about">About</a>
+      <div class="mobile-nav__foot">
+        <span class="userchip"><span class="userchip__dot" aria-hidden="true"></span><span data-current-user>—</span></span>
+        <button type="button" class="btn btn--ghost btn--sm" data-logout>Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ==================== PAGE 1 — SECTORAL CODE (OLD) ==================== -->
+    <div data-portal-page="sectoral">
+
+    <!-- HERO -->
+    <section class="hero" id="overview">
+      <div class="wrap hero__grid">
+        <div class="hero__copy reveal">
+          <p class="eyebrow"><span>01</span> Overview</p>
+          <h1 class="hero__title">
+            <span class="hero__titleLine">Six verification tools for</span>
+            <em>examination records.</em>
+          </h1>
+          <p class="hero__lede">
+            The suite brings together the checks the examination office runs on
+            gradesheets: comparing issued PDFs against the tabulated result,
+            comparing white-background copies against sealed originals,
+            re-deriving the numbers printed on each sheet, auditing the
+            consolidated marksheet, building the provisional result and
+            checking semester eligibility and re-checking improvement and
+            supplementary marks. Each tool runs on its
+            own and produces an Excel report you can download.
+          </p>
+          <div class="hero__actions">
+            <a href="#tools" class="btn btn--primary">Go to the tools <span aria-hidden="true">→</span></a>
+            <a href="#workflow" class="btn btn--quiet">How it works</a>
+          </div>
+
+          <dl class="hero__meta">
+            <div>
+              <dt>Tools</dt>
+              <dd>06</dd>
+            </div>
+            <div>
+              <dt>Output</dt>
+              <dd>Excel report</dd>
+            </div>
+            <div>
+              <dt>Runs</dt>
+              <dd>In your browser</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- signature: a specimen comparison record, one panel per tool.
+             The panels cycle 01 → 06 → 01 (see the specimen script at the end of
+             this file). Edit a panel's rows here to change what it shows. -->
+        <aside class="specimen reveal" data-specimen aria-label="Illustration of what each tool checks" aria-roledescription="carousel">
+          <div class="specimen__deck">
+
+            <!-- TOOL 01 -->
+            <div class="specimen__panel is-active" data-label="Tool 01 · Marksheet vs TR" aria-hidden="false" role="group" aria-roledescription="slide" aria-label="Tool 01 of 06">
+              <div class="specimen__head">
+                <span>Specimen — field comparison</span>
+                <span class="specimen__key" aria-hidden="true">TR · PDF</span>
+              </div>
+
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Field</span>
+                <span>Tabulated result</span>
+                <span>Gradesheet</span>
+                <span></span>
+              </div>
+
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">Registration No.</span><span class="specimen__val">23BSC0148</span><span class="specimen__val specimen__val--b">23BSC0148</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Credit structure</span><span class="specimen__val">3-0-0</span><span class="specimen__val specimen__val--b">3-0-0</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">SGPA</span><span class="specimen__val">7.6</span><span class="specimen__val specimen__val--b">7.60</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="ok"><span class="specimen__field">Total credit points</span><span class="specimen__val">218</span><span class="specimen__val specimen__val--b">218</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">Mother's name</span><span class="specimen__val">Sunita Devi</span><span class="specimen__val specimen__val--b">blank</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="ok"><span class="specimen__field">Course code</span><span class="specimen__val">MTL100 [T]</span><span class="specimen__val specimen__val--b">MTL100 [T]</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+              </ul>
+
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">04 matched</span>
+                <span class="specimen__tallyBad">02 flagged</span>
+              </div>
+
+              <p class="specimen__foot">
+                Every difference is written to the report with the field, both values and the kind of difference found.
+              </p>
+            </div>
+
+            <!-- TOOL 02 -->
+            <div class="specimen__panel" data-label="Tool 02 · White vs Original" aria-hidden="true" role="group" aria-roledescription="slide" aria-label="Tool 02 of 06">
+              <div class="specimen__head">
+                <span>Specimen — white vs original</span>
+                <span class="specimen__key" aria-hidden="true">WHITE · ORIG</span>
+              </div>
+
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Field</span>
+                <span>White copy</span>
+                <span>Sealed original</span>
+                <span></span>
+              </div>
+
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">Registration No.</span><span class="specimen__val">23BSC0148</span><span class="specimen__val specimen__val--b">23BSC0148</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Student name</span><span class="specimen__val">Rahul Kumar</span><span class="specimen__val specimen__val--b">Rahul Kumar</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">MTL100 grade</span><span class="specimen__val">A</span><span class="specimen__val specimen__val--b">A</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">SGPA</span><span class="specimen__val">7.60</span><span class="specimen__val specimen__val--b">7.60</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">Percentage</span><span class="specimen__val">76.00</span><span class="specimen__val specimen__val--b">76.40</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="bad"><span class="specimen__field">Publication date</span><span class="specimen__val">12-07-2026</span><span class="specimen__val specimen__val--b">14-07-2026</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+              </ul>
+
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">04 matched</span>
+                <span class="specimen__tallyBad">02 flagged</span>
+              </div>
+
+              <p class="specimen__foot">
+                Each white-background copy is paired with its sealed original on registration number and compared field by field.
+              </p>
+            </div>
+
+            <!-- TOOL 03 -->
+            <div class="specimen__panel" data-label="Tool 03 · Consolidated Marksheet Checker" aria-hidden="true" role="group" aria-roledescription="slide" aria-label="Tool 03 of 06">
+              <div class="specimen__head">
+                <span>Specimen — consolidated audit</span>
+                <span class="specimen__key" aria-hidden="true">PDF · EXACT</span>
+              </div>
+
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Check</span>
+                <span>Printed</span>
+                <span>Recomputed</span>
+                <span></span>
+              </div>
+
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">Sem 1 credits</span><span class="specimen__val">22</span><span class="specimen__val specimen__val--b">22</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Sem 1 SGPA</span><span class="specimen__val">7.82</span><span class="specimen__val specimen__val--b">7.82</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">Sem 2 SGPA</span><span class="specimen__val">8.10</span><span class="specimen__val specimen__val--b">8.09</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="ok"><span class="specimen__field">CGPA</span><span class="specimen__val">7.95</span><span class="specimen__val specimen__val--b">7.95</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Percentage</span><span class="specimen__val">79.50</span><span class="specimen__val specimen__val--b">79.50</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Year of passing</span><span class="specimen__val">2026</span><span class="specimen__val specimen__val--b">2026</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+              </ul>
+
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">05 matched</span>
+                <span class="specimen__tallyBad">01 flagged</span>
+              </div>
+
+              <p class="specimen__foot">
+                Every figure is recomputed from the subject rows with exact fractions, so a value either matches or it does not.
+              </p>
+            </div>
+
+            <!-- TOOL 04 -->
+            <div class="specimen__panel" data-label="Tool 04 · Provisional Result" aria-hidden="true" role="group" aria-roledescription="slide" aria-label="Tool 04 of 06">
+              <div class="specimen__head">
+                <span>Specimen — provisional result</span>
+                <span class="specimen__key" aria-hidden="true">REG · IMP</span>
+              </div>
+
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Subject</span>
+                <span>Regular TR</span>
+                <span>Improvement TR</span>
+                <span></span>
+              </div>
+
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">MTL100 total</span><span class="specimen__val">32 F</span><span class="specimen__val specimen__val--b">48 P</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">CSL201 total</span><span class="specimen__val">61 P</span><span class="specimen__val specimen__val--b">—</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">PHY102 total</span><span class="specimen__val">28 F</span><span class="specimen__val specimen__val--b">31 F</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="ok"><span class="specimen__field">HUL110 grace</span><span class="specimen__val">—</span><span class="specimen__val specimen__val--b">—</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">ELL105 grace</span><span class="specimen__val">W</span><span class="specimen__val specimen__val--b">—</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="ok"><span class="specimen__field">Semesters loaded</span><span class="specimen__val">8</span><span class="specimen__val specimen__val--b">3</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+              </ul>
+
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">04 cleared</span>
+                <span class="specimen__tallyBad">02 blocking</span>
+              </div>
+
+              <p class="specimen__foot">
+                The better attempt is kept for each subject; an F still standing, or a W in any grace cell, blocks the provisional result.
+              </p>
+            </div>
+
+            <!-- TOOL 05 -->
+            <div class="specimen__panel" data-label="Tool 05 · Tr-Tru Eligibility" aria-hidden="true" role="group" aria-roledescription="slide" aria-label="Tool 05 of 06">
+              <div class="specimen__head">
+                <span>Specimen — semester eligibility</span>
+                <span class="specimen__key" aria-hidden="true">TR · TRU</span>
+              </div>
+
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Semester</span>
+                <span>File</span>
+                <span>Grades</span>
+                <span></span>
+              </div>
+
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">Semester 1</span><span class="specimen__val">TR</span><span class="specimen__val specimen__val--b">All P</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Semester 2</span><span class="specimen__val">Truscholar</span><span class="specimen__val specimen__val--b">All P</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">Semester 3</span><span class="specimen__val">TR</span><span class="specimen__val specimen__val--b">MTL201 F</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="ok"><span class="specimen__field">Semester 4</span><span class="specimen__val">Truscholar</span><span class="specimen__val specimen__val--b">All P</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Semester 5</span><span class="specimen__val">TR</span><span class="specimen__val specimen__val--b">All P</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">Semester 6</span><span class="specimen__val">Truscholar</span><span class="specimen__val specimen__val--b">no grades</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+              </ul>
+
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">04 clear</span>
+                <span class="specimen__tallyBad">02 not eligible</span>
+              </div>
+
+              <p class="specimen__foot">
+                The student is matched across semesters by Enrollment No; one F, or a semester with no grades, makes them Not Eligible.
+              </p>
+            </div>
+
+            <!-- TOOL 06 -->
+            <div class="specimen__panel" data-label="Tool 06 · Marksheet vs TR + Improvement" aria-hidden="true" role="group" aria-roledescription="slide" aria-label="Tool 06 of 06">
+              <div class="specimen__head">
+                <span>Specimen — improvement re-check</span>
+                <span class="specimen__key" aria-hidden="true">PAGE 1 · 2</span>
+              </div>
+
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Field</span>
+                <span>Recomputed</span>
+                <span>Gradesheet</span>
+                <span></span>
+              </div>
+
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">Exam type</span><span class="specimen__val">Supplementary</span><span class="specimen__val specimen__val--b">Supplementary</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">MTL100 marks</span><span class="specimen__val">48</span><span class="specimen__val specimen__val--b">48</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">MTL100 grade</span><span class="specimen__val">B</span><span class="specimen__val specimen__val--b">B</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Total marks</span><span class="specimen__val">628</span><span class="specimen__val specimen__val--b">628</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">Percentage</span><span class="specimen__val">62.80</span><span class="specimen__val specimen__val--b">61.20</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="ok"><span class="specimen__field">SGPA</span><span class="specimen__val">7.62</span><span class="specimen__val specimen__val--b">7.62</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+              </ul>
+
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">05 matched</span>
+                <span class="specimen__tallyBad">01 flagged</span>
+              </div>
+
+              <p class="specimen__foot">
+                Only subjects in the new TR are replaced; total, percentage and SGPA are recomputed from both TRs and re-checked.
+              </p>
+            </div>
+          </div>
+
+          <!-- which tool is showing; each step fills while its panel is on screen -->
+          <div class="specimen__nav">
+            <span class="specimen__navLabel" data-spec-label aria-live="polite">Tool 01 · Marksheet vs TR</span>
+            <div class="specimen__steps">
+              <button type="button" class="specimen__step is-active" aria-current="true" data-spec-go="0" aria-label="Show tool 01"><span>01</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+              <button type="button" class="specimen__step" data-spec-go="1" aria-label="Show tool 02"><span>02</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+              <button type="button" class="specimen__step" data-spec-go="2" aria-label="Show tool 03"><span>03</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+              <button type="button" class="specimen__step" data-spec-go="3" aria-label="Show tool 04"><span>04</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+              <button type="button" class="specimen__step" data-spec-go="4" aria-label="Show tool 05"><span>05</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+              <button type="button" class="specimen__step" data-spec-go="5" aria-label="Show tool 06"><span>06</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TOOLS -->
+    <section class="section section--tools" id="tools">
+      <div class="wrap">
+        <header class="section__head reveal">
+          <p class="eyebrow"><span>02</span> Tools</p>
+          <h2 class="section__title">Choose a <em>verification tool</em></h2>
+          <p class="section__lede">
+            The six tools are separate applications. Opening one does not affect
+            the others, and you can come back here to switch at any time.
+          </p>
+        </header>
+
+        <div class="tools">
+
+          <!-- TOOL 01 -->
+          <article class="tool tool--primary reveal">
+            <div class="tool__index" aria-hidden="true">01</div>
+            <div class="tool__body">
+              <p class="tool__kicker">Gradesheet ↔ tabulated result</p>
+              <h3 class="tool__name">Marksheet vs TR Verification</h3>
+              <p class="tool__desc">
+                Loads the TR spreadsheet and a batch of gradesheet PDFs, pairs
+                them on registration number, and reports every field that does
+                not agree — identity block, subject table, credit structure,
+                marks and totals — in one Excel workbook.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>TR → PDF</li>
+                <li>Match</li>
+                <li>Course codes</li>
+                <li>Marks</li>
+                <li>Credits</li>
+                <li>Excel report</li>
+              </ul>
+
+              <ul class="tool__list">
+                <li>Reads the TR from a chosen worksheet; TR layout is auto-detected, with a manual override for the three known formats.</li>
+                <li>Handles the transcript identity formats in use, including sheets without an ABC ID row, which are reported as N/A rather than blank.</li>
+                <li>Checks subject rows by course code, falling back to course name, and flags duplicate or mispaired courses.</li>
+                <li>Re-derives maximum marks, total credits, total credit points and the credit structure, then compares them with what the sheet prints.</li>
+                <li>Runs several hundred PDFs in one pass, keeps going in a background tab, and lists any file with no readable text layer.</li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="allInOne" href="#" rel="noopener">
+                Open Marksheet vs TR Verification <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- TOOL 02 -->
+          <article class="tool tool--secondary reveal">
+            <div class="tool__index" aria-hidden="true">02</div>
+            <div class="tool__body">
+              <p class="tool__kicker">Four checks in one toolkit</p>
+              <h3 class="tool__name">White vs Original Verification</h3>
+              <p class="tool__desc">
+                A toolkit built around the white-background versus sealed-original
+                comparison, with three related checks that use the same PDFs and
+                TR. Each check produces its own numbered Excel report.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>White ↔ original</li>
+                <li>SGPA</li>
+                <li>Percentage</li>
+                <li>Withheld</li>
+                <li>Failed</li>
+              </ul>
+
+              <ul class="tool__modules">
+                <li>
+                  <span class="tool__moduleName">White vs original</span>
+                  <span class="tool__moduleText">Pairs the two sets on registration number, then compares every identity field, course row, total, summary value and the publication date.</span>
+                </li>
+                <li>
+                  <span class="tool__moduleName">SGPA &amp; percentage</span>
+                  <span class="tool__moduleText">Recomputes percentage and SGPA from each sheet's own rows, along with row credit points, column totals and maximum marks.</span>
+                </li>
+                <li>
+                  <span class="tool__moduleName">Withheld students</span>
+                  <span class="tool__moduleText">Reads the TR and lists students whose grace cell carries a W, exporting every grace cell with its Excel row number.</span>
+                </li>
+                <li>
+                  <span class="tool__moduleName">Failed candidates</span>
+                  <span class="tool__moduleText">Pulls failed candidates from the PDFs, the TR, or both, and cross-checks the two lists to show who was found by only one source.</span>
+                </li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="whiteVsOriginal" href="#" rel="noopener">
+                Open White vs Original <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- TOOL 03 -->
+          <article class="tool tool--secondary reveal">
+            <div class="tool__index" aria-hidden="true">03</div>
+            <div class="tool__body">
+              <p class="tool__kicker">Consolidated transcript ↔ exact arithmetic</p>
+              <h3 class="tool__name">Consolidated Marksheet Checker Tool</h3>
+              <p class="tool__desc">
+                Reads each consolidated transcript PDF, recomputes every SGPA,
+                CGPA, credit, mark and percentage from the printed subject rows,
+                and checks each figure against what the transcript claims —
+                with exact fraction arithmetic, so a value either matches or it
+                does not. Results come out as one Excel report.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>PDF → recompute</li>
+                <li>SGPA</li>
+                <li>CGPA</li>
+                <li>Credits</li>
+                <li>Percentage</li>
+                <li>Excel report</li>
+              </ul>
+
+              <ul class="tool__list">
+                <li>Reads the two-column semester layout and rotated pages; transcripts with no text layer are listed separately.</li>
+                <li>Checks each semester's credit sum against its printed CREDITS line first, so a mis-read row is surfaced instead of silently accepted.</li>
+                <li>Recomputes SGPA from the subject rows and CGPA using the selected Old or New formula, rounded exactly as the transcript expects.</li>
+                <li>Re-derives each grade from marks, plus total credits, obtained and maximum marks and the percentage, and compares them with the printed values.</li>
+                <li>Checks the programme and specialization against the expected text and the year of passing, with an editable Old / New grade scale.</li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="consolidatedChecker" href="#" rel="noopener">
+                Open Consolidated Marksheet Checker <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- TOOL 04 -->
+          <article class="tool tool--secondary reveal">
+            <div class="tool__index" aria-hidden="true">04</div>
+            <div class="tool__body">
+              <p class="tool__kicker">Regular TR ↔ improvement TR</p>
+              <h3 class="tool__name">Provisional Result Tool</h3>
+              <p class="tool__desc">
+                Loads the Regular TR and, where there was one, the Improvement /
+                Supplementary TR for each semester, keeps the better attempt for
+                every subject, and decides who is eligible for a provisional
+                result. Everything comes out as one 8-sheet Excel workbook.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>Regular ↔ improvement</li>
+                <li>Up to 8 semesters</li>
+                <li>Withheld</li>
+                <li>Provisional</li>
+                <li>Excel report</li>
+              </ul>
+
+              <ul class="tool__list">
+                <li>One Regular and one Improvement slot per semester; pick the right sheet from each file, or merge every program sheet.</li>
+                <li>For every subject the higher of the Regular and Improvement totals is kept, and a student passes only if no subject in any semester is still F.</li>
+                <li>A W in any Grace cell — any semester, any subject, either TR — withholds the result, even when the paper is declared P.</li>
+                <li>Lists the Final Result (Provisional), Withheld and Fail — No Provisional students, plus the extracted values with sheet and row numbers.</li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="provisional" href="#" rel="noopener">
+                Open Provisional Result Tool <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- TOOL 05 -->
+          <article class="tool tool--secondary reveal">
+            <div class="tool__index" aria-hidden="true">05</div>
+            <div class="tool__body">
+              <p class="tool__kicker">TR / Truscholar ↔ eligibility</p>
+              <h3 class="tool__name">Tr-Tru Eligibility Checker</h3>
+              <p class="tool__desc">
+                Takes one result file per semester — a Truscholar marksheet or a
+                TR, as .xlsx or .csv — matches students across the semesters and
+                marks each one Eligible or Not Eligible. A student is eligible
+                only when no subject in any semester has the grade F or Fail.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>Truscholar</li>
+                <li>TR</li>
+                <li>Up to 8 semesters</li>
+                <li>Eligible</li>
+                <li>Excel report</li>
+              </ul>
+
+              <ul class="tool__list">
+                <li>File type is auto-detected per semester, with a manual Truscholar / TR override.</li>
+                <li>Students are matched by Enrollment No, falling back to hall ticket number and then email.</li>
+                <li>A missing record or a semester with no letter grades makes the student Not Eligible; blank grades are listed as warnings.</li>
+                <li>Report: Summary, Eligible, Not Eligible, one sheet per semester, Warnings and How Decided.</li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="trTruEligible" href="#" rel="noopener">
+                Open Tr-Tru Eligibility Checker <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- TOOL 06 -->
+          <article class="tool tool--secondary reveal">
+            <div class="tool__index" aria-hidden="true">06</div>
+            <div class="tool__body">
+              <p class="tool__kicker">Gradesheet ↔ TR, plus improvement / supplementary re-check</p>
+              <h3 class="tool__name">Marksheet vs TR + Improvement Re-check</h3>
+              <p class="tool__desc">
+                The Marksheet vs TR verification with a second page added. Run
+                the main check on Page 1 as usual; Page 2 then takes an
+                improvement or supplementary TR and re-checks only the students
+                whose marks did not match because they re-appeared.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>Page 1 · Main check</li>
+                <li>Page 2 · Improvement / Supplementary</li>
+                <li>Best-of rule</li>
+                <li>SGPA</li>
+                <li>Excel report</li>
+              </ul>
+
+              <ul class="tool__list">
+                <li>Page 1 is the same Marksheet vs TR verification; Page 2 works on its result and lists every student with a marks, grade, total, SGPA or percentage mismatch.</li>
+                <li>The new TR may hold only the re-appeared subjects and only a few students. The exam type (Improvement or Supplementary) is read from the file, or set by hand.</li>
+                <li>Choose whether the new TR marks replace the old ones, or the higher of the two is kept. Only subjects present in the new TR are replaced.</li>
+                <li>Total, percentage, credit points and SGPA are recomputed from both TRs combined. The report is the Page 1 report with the updated marks plus one Improvement-Supp Field Check sheet.</li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="allInOneImprovement" href="#" rel="noopener">
+                Open Marksheet vs TR + Improvement Re-check <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+        </div>
+        <!-- /page 1 cards -->
+
+        <!-- the five staffing tools, reachable from Page 1 as well -->
+        <aside class="crosspage reveal" aria-labelledby="crosspageTitle">
+          <div class="crosspage__text">
+            <h3 class="crosspage__title" id="crosspageTitle">Working on staffing records?</h3>
+            <p>Five more tools are on Page 2, <span data-page-name="staffing">Staffing Code</span>.</p>
+            <button type="button" class="btn btn--quiet" data-page-go="staffing">Go to Page 2 <span aria-hidden="true">→</span></button>
+          </div>
+          <ol class="crosspage__list">
+            <li><a data-tool="staffingTrChecker" href="#">TR-Marksheet Checker</a></li>
+            <li><a data-tool="staffingWhiteQr" href="#">White vs Original + QR Check</a></li>
+            <li><a data-tool="staffingNotice" href="#">Notice Tool for Staffing</a></li>
+            <li><a data-tool="staffingJury" href="#">Jury / Attendance Tool</a></li>
+            <li><a data-tool="staffingNad" href="#">NAD Converter</a></li>
+          </ol>
+        </aside>
+      </div>
+    </section>
+
+    <!-- WORKFLOW -->
+    <section class="section section--workflow" id="workflow">
+      <div class="wrap">
+        <header class="section__head reveal">
+          <p class="eyebrow"><span>03</span> How it works</p>
+          <h2 class="section__title">From sign-in to <em>report</em></h2>
+        </header>
+
+        <ol class="steps">
+          <li class="step reveal">
+            <span class="step__num">01</span>
+            <h3 class="step__title">Sign in</h3>
+            <p>Use the ID issued to the examination office team. Your session stays open in this browser until you sign out or it expires.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step__num">02</span>
+            <h3 class="step__title">Pick the tool</h3>
+            <p>Marksheet vs TR for gradesheets against the tabulated result; White vs Original for copy-to-copy comparison and the SGPA, withheld and failed checks; Consolidated Marksheet Checker to audit the consolidated transcript; Provisional Result to combine regular and improvement TRs; Tr-Tru Eligibility to check that no semester has an F; Marksheet vs TR + Improvement Re-check to re-check students who re-appeared in an improvement or supplementary exam.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step__num">03</span>
+            <h3 class="step__title">Load the files and run</h3>
+            <p>Add the TR workbook and the PDFs inside the tool, choose the format options if auto-detection needs a correction, then run the check.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step__num">04</span>
+            <h3 class="step__title">Download and come back</h3>
+            <p>Save the Excel report, then return to this page whenever you need another tool. The six applications keep their own state.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ABOUT / NOTICE -->
+    <section class="section section--about" id="about">
+      <div class="wrap about">
+        <div class="about__col reveal">
+          <p class="eyebrow"><span>04</span> About</p>
+          <h2 class="section__title">One door, <em>six independent tools</em></h2>
+          <p>
+            This portal holds no verification logic of its own. It signs you in,
+            explains what each tool does, and links to the six applications,
+            which are maintained as separate projects and can be updated
+            independently of this page.
+          </p>
+          <p>
+            All six tools are built to run in the browser: files are read by the
+            page you open them in, and the reports are generated on your machine.
+            This portal itself never receives a file. If you need this behaviour
+            confirmed for a compliance record, verify it against the source of
+            each application rather than relying on this summary.
+          </p>
+        </div>
+
+        <aside class="notice reveal">
+          <h3 class="notice__title">Handling of documents</h3>
+          <ul class="notice__list">
+            <li>Sign-in here controls access to the portal page only. It does not encrypt or protect the documents you work with.</li>
+            <li>Downloaded reports are ordinary Excel files. Store them where your office normally keeps examination records.</li>
+            <li>Sign out when you are finished on a shared computer, and avoid leaving reports in a shared downloads folder.</li>
+            <li>Report anything that looks wrong in a result to the examination office before acting on it.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    </div><!-- /page 1 -->
+
+
+    <!-- ==================== PAGE 2 — STAFFING CODE ==================== -->
+    <div data-portal-page="staffing" hidden>
+
+    <!-- HERO -->
+    <section class="hero" id="staffing-overview">
+      <div class="wrap hero__grid">
+        <div class="hero__copy reveal">
+          <p class="eyebrow"><span>01</span> Overview</p>
+          <h1 class="hero__title">
+            <span class="hero__titleLine">Five tools for</span>
+            <em>staffing examinations.</em>
+          </h1>
+          <p class="hero__lede">
+            This page covers staffing batches from the exam notice to the NAD
+            file: making the notices, preparing the attendance and jury sheets,
+            checking the marksheets against the TR and against the sealed
+            originals, and converting the results for NAD. Each tool runs on its own, and its files download to your
+            computer.
+          </p>
+          <div class="hero__actions">
+            <a href="#staffing-tools" class="btn btn--primary">Go to the tools <span aria-hidden="true">→</span></a>
+            <a href="#staffing-workflow" class="btn btn--quiet">How it works</a>
+          </div>
+
+          <dl class="hero__meta">
+            <div>
+              <dt>Tools</dt>
+              <dd>05</dd>
+            </div>
+            <div>
+              <dt>Output</dt>
+              <dd>Excel, Word, PDF</dd>
+            </div>
+            <div>
+              <dt>Runs</dt>
+              <dd>In your browser</dd>
+            </div>
+          </dl>
+        </div>
+
+        <aside class="specimen reveal" data-specimen aria-label="Illustration of what each staffing tool does" aria-roledescription="carousel">
+          <div class="specimen__deck">
+
+            <div class="specimen__panel is-active" data-label="Tool 01 · TR-Marksheet Checker" aria-hidden="false" role="group" aria-roledescription="slide" aria-label="Tool 01 of 05">
+              <div class="specimen__head">
+                <span>Specimen — TR ↔ marksheet</span>
+                <span class="specimen__key" aria-hidden="true">TR · PDF</span>
+              </div>
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Field</span>
+                <span>TR</span>
+                <span>Marksheet</span>
+                <span></span>
+              </div>
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">Registration No.</span><span class="specimen__val">260100417</span><span class="specimen__val specimen__val--b">260100417</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Total 72, NEW system</span><span class="specimen__val">A · 8</span><span class="specimen__val specimen__val--b">A · 8</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Single credit</span><span class="specimen__val">4</span><span class="specimen__val specimen__val--b">4</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">Father's name</span><span class="specimen__val">Ramesh Kumar</span><span class="specimen__val specimen__val--b">Ramesh Kumr</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="ok"><span class="specimen__field">NCrF level</span><span class="specimen__val">4.5</span><span class="specimen__val specimen__val--b">4.5</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">Publication date</span><span class="specimen__val">dd/mm/yyyy</span><span class="specimen__val specimen__val--b">7/1/2027</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+              </ul>
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">04 matched</span>
+                <span class="specimen__tallyBad">02 flagged</span>
+              </div>
+              <p class="specimen__foot">
+                The TR check, the signature and date check and the learner Excel check use the same loaded PDFs.
+              </p>
+            </div>
+
+            <div class="specimen__panel" data-label="Tool 02 · White vs Original + QR" aria-hidden="true" role="group" aria-roledescription="slide" aria-label="Tool 02 of 05">
+              <div class="specimen__head">
+                <span>Specimen — text, images and QR</span>
+                <span class="specimen__key" aria-hidden="true">WHITE · ORIG</span>
+              </div>
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Check</span>
+                <span>White copy</span>
+                <span>Sealed original</span>
+                <span></span>
+              </div>
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">Registration No.</span><span class="specimen__val">260100417</span><span class="specimen__val specimen__val--b">260100417</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Student name</span><span class="specimen__val">Rahul Kumar</span><span class="specimen__val specimen__val--b">Rahul Kumar</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Every word</span><span class="specimen__val">214 words</span><span class="specimen__val specimen__val--b">214 words</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Student photo</span><span class="specimen__val">present</span><span class="specimen__val specimen__val--b">same picture</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">Signature</span><span class="specimen__val">present</span><span class="specimen__val specimen__val--b">different</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="bad"><span class="specimen__field">QR code</span><span class="specimen__val">opens link A</span><span class="specimen__val specimen__val--b">opens link B</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+              </ul>
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">04 matched</span>
+                <span class="specimen__tallyBad">02 flagged</span>
+              </div>
+              <p class="specimen__foot">
+                Each white copy is compared only with its own original: every word, every picture and the QR code.
+              </p>
+            </div>
+
+            <div class="specimen__panel" data-label="Tool 03 · Notice Tool for Staffing" aria-hidden="true" role="group" aria-roledescription="slide" aria-label="Tool 03 of 05">
+              <div class="specimen__head">
+                <span>Specimen — schedule to notice</span>
+                <span class="specimen__key" aria-hidden="true">XLSX · DOCX</span>
+              </div>
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Detail</span>
+                <span>Schedule</span>
+                <span>Notice</span>
+                <span></span>
+              </div>
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">Semester</span><span class="specimen__val">Sem 1</span><span class="specimen__val specimen__val--b">Semester – 1</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Subject code</span><span class="specimen__val">HOL100</span><span class="specimen__val specimen__val--b">HOL100</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Exam date</span><span class="specimen__val">04-Jan-2027</span><span class="specimen__val specimen__val--b">04-Jan-2027</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">Weekday</span><span class="specimen__val">05-Jan (Wed)</span><span class="specimen__val specimen__val--b">is a Tuesday</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="ok"><span class="specimen__field">Shift 1</span><span class="specimen__val">9:30 AM to 12:30 PM</span><span class="specimen__val specimen__val--b">9:30 AM to 12:30 PM</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Ref. No.</span><span class="specimen__val">automatic</span><span class="specimen__val specimen__val--b">1888</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+              </ul>
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">05 filled</span>
+                <span class="specimen__tallyBad">01 to check</span>
+              </div>
+              <p class="specimen__foot">
+                Each batch block in the schedule becomes one notice on the university letterhead, in Word or PDF.
+              </p>
+            </div>
+
+            <div class="specimen__panel" data-label="Tool 04 · Jury / Attendance Tool" aria-hidden="true" role="group" aria-roledescription="slide" aria-label="Tool 04 of 05">
+              <div class="specimen__head">
+                <span>Specimen — one batch</span>
+                <span class="specimen__key" aria-hidden="true">RAW · NOTICE</span>
+              </div>
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Item</span>
+                <span>Source</span>
+                <span>On the sheet</span>
+                <span></span>
+              </div>
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">Students</span><span class="specimen__val">Raw Data</span><span class="specimen__val specimen__val--b">32</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Subjects</span><span class="specimen__val">Notice</span><span class="specimen__val specimen__val--b">5</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Attendance sheet</span><span class="specimen__val">PDF</span><span class="specimen__val specimen__val--b">ready</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Jury sheet</span><span class="specimen__val">PDF</span><span class="specimen__val specimen__val--b">ready</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Jury evaluation</span><span class="specimen__val">Excel</span><span class="specimen__val specimen__val--b">ready</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">School</span><span class="specimen__val">Raw Data</span><span class="specimen__val specimen__val--b">missing</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+              </ul>
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">05 ready</span>
+                <span class="specimen__tallyBad">01 to check</span>
+              </div>
+              <p class="specimen__foot">
+                The notice gives the subjects and dates; the Raw Data gives the students, batch and industry partner.
+              </p>
+            </div>
+
+            <div class="specimen__panel" data-label="Tool 05 · NAD Converter" aria-hidden="true" role="group" aria-roledescription="slide" aria-label="Tool 05 of 05">
+              <div class="specimen__head">
+                <span>Specimen — TruScholar to NAD</span>
+                <span class="specimen__key" aria-hidden="true">TRU · NAD</span>
+              </div>
+              <div class="specimen__cols" aria-hidden="true">
+                <span>Input</span>
+                <span>TruScholar</span>
+                <span>NAD field</span>
+                <span></span>
+              </div>
+              <ul class="specimen__rows">
+                <li class="ok"><span class="specimen__field">Theory</span><span class="specimen__val">3-0-0</span><span class="specimen__val specimen__val--b">SUBn_TH_MRKS</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Practical</span><span class="specimen__val">0-4-0</span><span class="specimen__val specimen__val--b">SUBn_PR_MRKS</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">OJT</span><span class="specimen__val">0-0-8</span><span class="specimen__val specimen__val--b">SUBn_PR_MRKS</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="ok"><span class="specimen__field">Credits</span><span class="specimen__val">2-1-0</span><span class="specimen__val specimen__val--b">SUBn_CREDIT 3</span><span class="specimen__mark" aria-hidden="true">✓</span></li>
+                <li class="bad"><span class="specimen__field">One F grade</span><span class="specimen__val">F</span><span class="specimen__val specimen__val--b">RESULT Fail</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+                <li class="bad"><span class="specimen__field">ABC ID</span><span class="specimen__val">blank</span><span class="specimen__val specimen__val--b">left blank</span><span class="specimen__mark" aria-hidden="true">✕</span></li>
+              </ul>
+              <div class="specimen__tally" aria-hidden="true">
+                <span class="specimen__tallyOk">04 mapped</span>
+                <span class="specimen__tallyBad">02 to check</span>
+              </div>
+              <p class="specimen__foot">
+                The learner file and the gradesheet file are joined on Enrollment No and written as one NAD sheet.
+              </p>
+            </div>
+          </div>
+
+          <div class="specimen__nav">
+            <span class="specimen__navLabel" data-spec-label aria-live="polite">Tool 01 · TR-Marksheet Checker</span>
+            <div class="specimen__steps">
+              <button type="button" class="specimen__step is-active" aria-current="true" data-spec-go="0" aria-label="Show tool 01"><span>01</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+              <button type="button" class="specimen__step" data-spec-go="1" aria-label="Show tool 02"><span>02</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+              <button type="button" class="specimen__step" data-spec-go="2" aria-label="Show tool 03"><span>03</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+              <button type="button" class="specimen__step" data-spec-go="3" aria-label="Show tool 04"><span>04</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+              <button type="button" class="specimen__step" data-spec-go="4" aria-label="Show tool 05"><span>05</span><i class="specimen__stepBar" aria-hidden="true"></i></button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TOOLS -->
+    <section class="section section--tools" id="staffing-tools">
+      <div class="wrap">
+        <header class="section__head reveal">
+          <p class="eyebrow"><span>02</span> Tools</p>
+          <h2 class="section__title">Choose a <em>staffing tool</em></h2>
+          <p class="section__lede">
+            The five tools are separate applications. Opening one does not affect
+            the others, and its Portal button brings you back to this page.
+          </p>
+        </header>
+
+        <div class="tools">
+
+          <!-- STAFFING TOOL 01 -->
+          <article class="tool tool--primary reveal">
+            <div class="tool__index" aria-hidden="true">01</div>
+            <div class="tool__body">
+              <p class="tool__kicker">TR ↔ staffing marksheets</p>
+              <h3 class="tool__name">TR-Marksheet Checker</h3>
+              <p class="tool__desc">
+                Checks staffing marksheet PDFs against the TR, field by field, under the OLD or NEW grade system you choose. Two more checks use the same PDFs: signatures and publication date, and the learner Excel.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>OLD / NEW grades</li>
+                <li>Single credit</li>
+                <li>Signatures</li>
+                <li>Date</li>
+                <li>Learner Excel</li>
+                <li>Excel report</li>
+              </ul>
+
+              <ul class="tool__list">
+                <li>Page 1 of the tool: choose the grade system, load the TR and the PDFs, and run. TR Format 4 is the staffing layout with a single credit number; choose it by hand, because it is never auto-detected.</li>
+                <li>Reads five marksheet formats. Formats 3 to 5 have no Marks column, so Category, Academic Year and NCrF Level are checked instead.</li>
+                <li>Page 2 of the tool: checks that the expected signatures are printed and that the Date of Publication is a real dd/mm/yyyy date.</li>
+                <li>Page 3 of the tool: compares name, father's name, mother's name, ABC ID and the last 4 Aadhaar digits with the learner Excel.</li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="staffingTrChecker" href="#" rel="noopener">
+                Open TR-Marksheet Checker <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- STAFFING TOOL 02 -->
+          <article class="tool tool--secondary reveal">
+            <div class="tool__index" aria-hidden="true">02</div>
+            <div class="tool__body">
+              <p class="tool__kicker">White copy ↔ sealed original</p>
+              <h3 class="tool__name">White vs Original + QR Check</h3>
+              <p class="tool__desc">
+                Compares every white-background grade sheet with its sealed original: all the printed text, all the pictures and the QR code. It works with any marksheet version.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>Text</li>
+                <li>Photo</li>
+                <li>Signatures</li>
+                <li>QR code</li>
+                <li>Excel report</li>
+              </ul>
+
+              <ul class="tool__list">
+                <li>Load the two sets of PDFs in any order. Each white copy is paired with its original by Registration No., then by student name or file name if that fails.</li>
+                <li>Text: every word on the page is compared. A blank is never counted as a match, and an unreadable PDF is reported as CANNOT CHECK.</li>
+                <li>Images: student photo, signatures and other pictures are compared and shown side by side. The sealed background is expected on the original only.</li>
+                <li>QR: the code is scanned on both copies and must open the same link. The clickable link behind it is checked too.</li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="staffingWhiteQr" href="#" rel="noopener">
+                Open White vs Original + QR Check <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- STAFFING TOOL 03 -->
+          <article class="tool tool--secondary reveal">
+            <div class="tool__index" aria-hidden="true">03</div>
+            <div class="tool__body">
+              <p class="tool__kicker">Exam schedule → notice</p>
+              <h3 class="tool__name">Notice Tool for Staffing</h3>
+              <p class="tool__desc">
+                Turns the exam schedule Excel into End Term Examination notices on the university letterhead. Each batch block becomes one notice, as a Word or PDF file.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>Excel schedule</li>
+                <li>Word</li>
+                <li>PDF</li>
+                <li>Reference numbers</li>
+                <li>ZIP</li>
+              </ul>
+
+              <ul class="tool__list">
+                <li>Accepts .xlsx, .xls, .xlsm, .xlsb, .ods and .csv. If a heading is not recognised, Match columns lets you choose the columns yourself.</li>
+                <li>Warns about missing details, a date that does not fall on the weekday given, repeated reference numbers and batch clashes.</li>
+                <li>Reference numbers run on automatically, or paste your own list of 4-digit numbers.</li>
+                <li>Preview and edit every notice, then download one, or all the ticked ones as a ZIP.</li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="staffingNotice" href="#" rel="noopener">
+                Open Notice Tool for Staffing <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- STAFFING TOOL 04 -->
+          <article class="tool tool--secondary reveal">
+            <div class="tool__index" aria-hidden="true">04</div>
+            <div class="tool__body">
+              <p class="tool__kicker">Raw Data + notice → exam sheets</p>
+              <h3 class="tool__name">Jury / Attendance Tool</h3>
+              <p class="tool__desc">
+                Makes the attendance sheet, the jury sheet and the jury evaluation workbook for every batch and industry partner, from the Raw Data and the exam notices.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>Attendance PDF</li>
+                <li>Jury PDF</li>
+                <li>Evaluation Excel</li>
+                <li>All batches</li>
+                <li>Summary</li>
+              </ul>
+
+              <ul class="tool__list">
+                <li>Raw Data needs Reg No, Name, Batch, Semester, Program and Name of Industry Partner. A School column is optional.</li>
+                <li>Reads notices in PDF, Word, Excel or text, including the ones made by the Notice Tool, and matches them to batches by name.</li>
+                <li>Click any text or empty cell on the sheet to edit it. Undo is available.</li>
+                <li>Create all files gives one ZIP with a folder per batch and a Summary.xlsx showing what is completed and what remains.</li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="staffingJury" href="#" rel="noopener">
+                Open Jury / Attendance Tool <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- STAFFING TOOL 05 -->
+          <article class="tool tool--secondary tool--wide reveal">
+            <div class="tool__index" aria-hidden="true">05</div>
+            <div class="tool__body">
+              <p class="tool__kicker">TruScholar → NAD</p>
+              <h3 class="tool__name">NAD Converter</h3>
+              <p class="tool__desc">
+                Joins the TruScholar learner file and gradesheet file on Enrollment No and writes one Excel sheet in the NAD layout, with credits, totals and result worked out for each student.
+              </p>
+
+              <ul class="tool__badges" aria-hidden="true">
+                <li>Learner data</li>
+                <li>Gradesheet</li>
+                <li>TH / PR / OJT</li>
+                <li>Pass / Fail</li>
+                <li>NAD Excel</li>
+              </ul>
+
+              <ul class="tool__list">
+                <li>Fill in the batch details once: semester, exam month and year, session, course ID, department, date of result and skill level.</li>
+                <li>Theory credits go to the TH fields. Practical and OJT credits go to the PR fields. Subject columns grow with the batch, up to 20.</li>
+                <li>One F grade in any subject makes the result Fail, and the reason is written beside it.</li>
+                <li>Shows how many students are missing an ABC ID or a date of birth.</li>
+              </ul>
+
+              <a class="btn btn--primary tool__cta" data-tool="staffingNad" href="#" rel="noopener">
+                Open NAD Converter <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKFLOW -->
+    <section class="section section--workflow" id="staffing-workflow">
+      <div class="wrap">
+        <header class="section__head reveal">
+          <p class="eyebrow"><span>03</span> How it works</p>
+          <h2 class="section__title">From notice to <em>NAD file</em></h2>
+        </header>
+
+        <ol class="steps">
+          <li class="step reveal">
+            <span class="step__num">01</span>
+            <h3 class="step__title">Make the notices</h3>
+            <p>Load the exam schedule in the Notice Tool, set the reference numbers and download the notices.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step__num">02</span>
+            <h3 class="step__title">Prepare the exam sheets</h3>
+            <p>Load the Raw Data and those notices in the Jury / Attendance Tool, then create the sheets for every batch.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step__num">03</span>
+            <h3 class="step__title">Check the marksheets</h3>
+            <p>Once results are out, check the marksheet PDFs against the TR in the TR-Marksheet Checker. Then compare the white copies with the sealed originals in White vs Original + QR Check.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step__num">04</span>
+            <h3 class="step__title">Convert for NAD</h3>
+            <p>Load the TruScholar learner and gradesheet files in the NAD Converter and download the NAD Excel file.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ABOUT / NOTICE -->
+    <section class="section section--about" id="staffing-about">
+      <div class="wrap about">
+        <div class="about__col reveal">
+          <p class="eyebrow"><span>04</span> About</p>
+          <h2 class="section__title">Same door, <em>five staffing tools</em></h2>
+          <p>
+            Page 2 uses the same sign-in as Page 1. The six sectoral tools stay
+            on Page 1, unchanged, and you can switch pages at the top at any time.
+          </p>
+          <p>
+            All five tools read your files in the browser and make the results on
+            your machine. This portal itself never receives a file.
+          </p>
+        </div>
+
+        <aside class="notice reveal">
+          <h3 class="notice__title">Handling of documents</h3>
+          <ul class="notice__list">
+            <li>The notices carry the university letterhead, signature and seal. Check each one before you send it out.</li>
+            <li>The learner and NAD files hold personal details such as date of birth and ABC ID. Store them where your office keeps examination records.</li>
+            <li>Sign out when you are finished on a shared computer, and avoid leaving files in a shared downloads folder.</li>
+            <li>Report anything that looks wrong in a result to the examination office before acting on it.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    </div><!-- /page 2 -->
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer__inner">
+      <div class="brandmark brandmark--sm">
+        <img src="assets/logo.png" alt="" class="brandmark__img" data-logo>
+        <span class="brandmark__fallback" data-logo-fallback hidden aria-hidden="true">MSU</span>
+        <span class="brandmark__text">
+          <strong data-org-name>Medhavi Skills University</strong>
+          <span data-org-unit>Controller of Examinations</span>
+        </span>
+      </div>
+      <p class="site-footer__meta">
+        Internal verification suite · <span data-year>2026</span><br>
+        For use by authorised examination office staff.
+      </p>
+    </div>
+  </footer>
+</div>
+
+<!-- ============================================================
+     SIGN-IN LOADING SCREEN
+     Shown only between a successful sign-in and the portal.
+     Purely presentational: it holds no authentication logic.
+     ============================================================ -->
+<div class="signin-load" id="signinLoad" hidden role="status" aria-live="polite">
+  <div class="signin-load__stage">
+
+    <div class="signin-load__brand">
+      <img src="assets/logo.png" alt="" class="signin-load__logo" data-logo>
+      <span class="brandmark__fallback" data-logo-fallback hidden aria-hidden="true">MSU</span>
+      <span class="signin-load__brandText">
+        <strong>Verification Suite</strong>
+        <span data-org-unit>Controller of Examinations</span>
+      </span>
+    </div>
+
+    <div class="signin-load__scene" id="signinScene">
+
+      <!-- LANDSCAPE — every layer scrolls at its own speed (parallax), driven from
+           script.js. The sun is the only layer that never moves. -->
+      <div class="signin-load__world" aria-hidden="true">
+        <div class="signin-load__sky"></div>
+        <div class="signin-load__sun"></div>
+        <div class="signin-load__layer signin-load__clouds"    data-parallax="0.06" data-tile="720" data-drift="14"></div>
+        <div class="signin-load__layer signin-load__mountains" data-parallax="0.12" data-tile="520"></div>
+        <div class="signin-load__layer signin-load__hills"     data-parallax="0.30" data-tile="420"></div>
+        <div class="signin-load__layer signin-load__treesBack" data-parallax="0.62" data-tile="300"></div>
+
+        <!-- DESTINATION — Medhavi Skills University. It rides in with the road
+             (script.js moves it) and comes to rest where the bus stops. -->
+        <div class="signin-load__campus" id="signinCampus">
+          <svg viewBox="0 0 360 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="signinLogoClip"><rect x="104" y="9" width="152" height="46" rx="3"/></clipPath>
+            </defs>
+
+            <!-- lawn the campus stands on -->
+            <rect x="0" y="132" width="360" height="8" fill="#7DB55F"/>
+
+            <!-- entrance gate pillars (left) -->
+            <rect x="6"  y="92" width="9" height="44" fill="#E9DFCF" stroke="#B7A78D"/>
+            <rect x="4"  y="88" width="13" height="5" fill="#1B6E9E"/>
+            <circle cx="10.5" cy="84" r="3.2" fill="#FFE59A" stroke="#D7A93B"/>
+            <rect x="26" y="92" width="9" height="44" fill="#E9DFCF" stroke="#B7A78D"/>
+            <rect x="24" y="88" width="13" height="5" fill="#1B6E9E"/>
+            <circle cx="30.5" cy="84" r="3.2" fill="#FFE59A" stroke="#D7A93B"/>
+
+            <!-- trees beside the building -->
+            <rect x="47" y="112" width="4" height="22" fill="#6B4A2F"/>
+            <circle cx="49" cy="104" r="12" fill="#3F8E47"/>
+            <circle cx="45" cy="100" r="6.5" fill="#58A653"/>
+            <rect x="343" y="114" width="4" height="20" fill="#6B4A2F"/>
+            <circle cx="345" cy="106" r="11" fill="#3F8E47"/>
+            <circle cx="341" cy="102" r="6" fill="#58A653"/>
+
+            <!-- main block -->
+            <rect x="64" y="60" width="268" height="74" fill="#F4EBDD" stroke="#C9B89C"/>
+            <rect x="62" y="56" width="272" height="6" rx="1.5" fill="#1B6E9E"/>
+            <rect x="64" y="94" width="268" height="2.5" fill="#E8A21F" opacity=".85"/>
+
+            <!-- windows, upper floor -->
+            <g fill="#9CCBE6" stroke="#5E8FB0" stroke-width=".8">
+              <rect x="74"  y="68" width="14" height="18"/><rect x="96"  y="68" width="14" height="18"/>
+              <rect x="118" y="68" width="14" height="18"/><rect x="140" y="68" width="14" height="18"/>
+              <rect x="242" y="68" width="14" height="18"/><rect x="264" y="68" width="14" height="18"/>
+              <rect x="286" y="68" width="14" height="18"/><rect x="308" y="68" width="14" height="18"/>
+              <!-- ground floor -->
+              <rect x="74"  y="104" width="14" height="18"/><rect x="96"  y="104" width="14" height="18"/>
+              <rect x="118" y="104" width="14" height="18"/><rect x="140" y="104" width="14" height="18"/>
+              <rect x="242" y="104" width="14" height="18"/><rect x="264" y="104" width="14" height="18"/>
+              <rect x="286" y="104" width="14" height="18"/><rect x="308" y="104" width="14" height="18"/>
+            </g>
+            <g stroke="#FFFFFF" stroke-width=".7" opacity=".7">
+              <path d="M81 68v18M103 68v18M125 68v18M147 68v18M249 68v18M271 68v18M293 68v18M315 68v18"/>
+              <path d="M81 104v18M103 104v18M125 104v18M147 104v18M249 104v18M271 104v18M293 104v18M315 104v18"/>
+            </g>
+
+            <!-- central entrance portico -->
+            <rect x="162" y="60" width="72" height="74" fill="#FBF6EE" stroke="#C9B89C"/>
+            <path d="M156 66 L198 52 L240 66 Z" fill="#1B6E9E"/>
+            <rect x="156" y="66" width="84" height="4" fill="#155A82"/>
+            <g fill="#FFFFFF" stroke="#C9B89C" stroke-width=".8">
+              <rect x="167" y="72" width="6" height="58"/><rect x="181" y="72" width="6" height="58"/>
+              <rect x="209" y="72" width="6" height="58"/><rect x="223" y="72" width="6" height="58"/>
+            </g>
+            <path d="M189 134V104a9 9 0 0 1 18 0v30Z" fill="#7A4E2C" stroke="#5B381D"/>
+            <line x1="198" y1="96" x2="198" y2="134" stroke="#5B381D" stroke-width=".8"/>
+            <rect x="160" y="130" width="76" height="4" fill="#D9CBB4"/>
+            <rect x="166" y="126" width="64" height="4" fill="#E6DAC6"/>
+
+            <!-- name board with the university logo, on two posts above the roof -->
+            <rect x="122" y="50" width="3" height="10" fill="#4B5563"/>
+            <rect x="235" y="50" width="3" height="10" fill="#4B5563"/>
+            <rect x="102" y="7" width="156" height="50" rx="4" fill="#FFFFFF" stroke="#1B6E9E" stroke-width="2"/>
+            <g clip-path="url(#signinLogoClip)">
+              <image href="assets/logo.png" x="108.79" y="-38.26" width="140.84" height="140.84"/>
+            </g>
+
+            <!-- flag -->
+            <line x1="318" y1="56" x2="318" y2="20" stroke="#6B7280" stroke-width="1.6"/>
+            <path class="signin-load__flag" d="M319 21h17l-4 6 4 6h-17Z" fill="#E8A21F"/>
+          </svg>
+        </div>
+
+        <div class="signin-load__street">
+          <div class="signin-load__layer signin-load__lane"    data-parallax="1"    data-tile="64"></div>
+        </div>
+        <div class="signin-load__layer signin-load__verge"     data-parallax="1.35" data-tile="380"></div>
+      </div>
+
+      <!-- the confirmation that appears once the bus has reached the university -->
+      <div class="signin-load__seal" id="signinSeal" aria-hidden="true">
+        <span class="signin-load__sealSigil">
+          <svg viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="23" cy="23" r="21" stroke="currentColor" stroke-width="1" opacity=".18"/>
+            <circle class="signin-load__ring" cx="23" cy="23" r="21" stroke="currentColor" stroke-width="1.25"
+                    stroke-linecap="round" transform="rotate(-90 23 23)"/>
+            <path class="signin-load__tick" d="M15 23.4 L20.6 29 L31 18.6" stroke="currentColor"
+                  stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter"/>
+          </svg>
+        </span>
+        <span class="signin-load__sealWord">Authenticated</span>
+      </div>
+
+      <div class="signin-load__track" id="signinTrack">
+        <div class="signin-load__truck signin-load__bus" id="signinTruck">
+          <span class="signin-load__exhaust" aria-hidden="true"></span>
+
+          <!-- SCHOOL BUS with children. Ids and wheel positions are unchanged from
+               the old truck, so script.js drives it exactly the same way. -->
+          <svg viewBox="0 0 120 64" width="90" height="48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="60" cy="54" rx="54" ry="4" fill="#000" opacity=".18"/>
+
+            <!-- body -->
+            <path d="M6 13a5 5 0 0 1 5-5h86c3 0 5.4 1.6 6.6 4.2l5.6 13.3c.5 1.1.8 2.4.8 3.6V40a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4Z"
+                  fill="#F7C52B" stroke="#B98309" stroke-width="1"/>
+            <rect x="8" y="8.6" width="88" height="3" rx="1.5" fill="#FCDB6A"/>
+
+            <!-- passenger windows, each with a child -->
+            <g>
+              <rect x="11" y="13" width="11" height="13" rx="1.5" fill="#CFEAF7"/>
+              <rect x="24" y="13" width="11" height="13" rx="1.5" fill="#CFEAF7"/>
+              <rect x="37" y="13" width="11" height="13" rx="1.5" fill="#CFEAF7"/>
+              <rect x="50" y="13" width="11" height="13" rx="1.5" fill="#CFEAF7"/>
+              <rect x="63" y="13" width="11" height="13" rx="1.5" fill="#CFEAF7"/>
+            </g>
+            <!-- children: shirt, face, hair -->
+            <g>
+              <path d="M12 26v-3.2a4.5 4 0 0 1 9 0V26Z" fill="#E4573D"/>
+              <circle cx="16.5" cy="18.6" r="3.2" fill="#F1C27D"/>
+              <path d="M13.3 18.2a3.2 3.2 0 0 1 6.4 0c-1-1-2.3-1.4-3.2-1.4s-2.2.4-3.2 1.4Z" fill="#3B2416"/>
+
+              <path d="M25 26v-3.2a4.5 4 0 0 1 9 0V26Z" fill="#2E86C1"/>
+              <circle cx="29.5" cy="18.6" r="3.2" fill="#C68642"/>
+              <path d="M26.2 18.4a3.3 3.3 0 0 1 6.6 0c-.4-1.6-1.6-2.2-3.3-2.2s-2.9.6-3.3 2.2Z" fill="#1E1E1E"/>
+              <circle cx="26.2" cy="17" r="1.5" fill="#1E1E1E"/><circle cx="32.8" cy="17" r="1.5" fill="#1E1E1E"/>
+
+              <path d="M38 26v-3.2a4.5 4 0 0 1 9 0V26Z" fill="#3FA35B"/>
+              <circle cx="42.5" cy="18.6" r="3.2" fill="#8D5524"/>
+              <path d="M39.3 18.2a3.2 3.2 0 0 1 6.4 0c-1-1-2.3-1.4-3.2-1.4s-2.2.4-3.2 1.4Z" fill="#111"/>
+
+              <path d="M51 26v-3.2a4.5 4 0 0 1 9 0V26Z" fill="#9B59B6"/>
+              <circle cx="55.5" cy="18.6" r="3.2" fill="#E0AC69"/>
+              <path d="M52.2 18.4a3.3 3.3 0 0 1 6.6 0c-.4-1.6-1.6-2.2-3.3-2.2s-2.9.6-3.3 2.2Z" fill="#5A3A22"/>
+              <path d="M52.3 18.6c-.4 1.6-.4 3 .2 4.4M58.7 18.6c.4 1.6.4 3-.2 4.4" stroke="#5A3A22" stroke-width="1.2" stroke-linecap="round"/>
+
+              <path d="M64 26v-3.2a4.5 4 0 0 1 9 0V26Z" fill="#F39C12"/>
+              <circle cx="68.5" cy="18.6" r="3.2" fill="#FFDBAC"/>
+              <path d="M65.3 18.2a3.2 3.2 0 0 1 6.4 0c-1-1-2.3-1.4-3.2-1.4s-2.2.4-3.2 1.4Z" fill="#7A4A1E"/>
+
+              <!-- waving arms: only shown once the bus has arrived -->
+              <g class="signin-load__wave" stroke-width="1.6" stroke-linecap="round">
+                <path class="signin-load__arm" d="M20.5 23.5l1.2-6.5" stroke="#F1C27D"/>
+                <path class="signin-load__arm" d="M46.5 23.5l1.2-6.5" stroke="#8D5524"/>
+                <path class="signin-load__arm" d="M72.5 23.5l1.2-6.5" stroke="#FFDBAC"/>
+              </g>
+            </g>
+            <!-- window frames over the children -->
+            <g stroke="#3A3A3A" stroke-width="1">
+              <rect x="11" y="13" width="11" height="13" rx="1.5"/>
+              <rect x="24" y="13" width="11" height="13" rx="1.5"/>
+              <rect x="37" y="13" width="11" height="13" rx="1.5"/>
+              <rect x="50" y="13" width="11" height="13" rx="1.5"/>
+              <rect x="63" y="13" width="11" height="13" rx="1.5"/>
+            </g>
+
+            <!-- door -->
+            <rect x="77" y="12" width="11" height="29" rx="1" fill="#CFEAF7" stroke="#3A3A3A"/>
+            <line x1="82.5" y1="12" x2="82.5" y2="41" stroke="#3A3A3A" stroke-width=".8"/>
+
+            <!-- windshield with the driver -->
+            <path d="M91 13h7.4c1.3 0 2.4.7 2.9 1.9l4.3 10.1c.3.8-.3 1.6-1.1 1.6H91Z" fill="#CFEAF7" stroke="#3A3A3A"/>
+            <path d="M93 26.6v-2.4a3.6 3.2 0 0 1 7 0v2.4Z" fill="#1F4E79"/>
+            <circle cx="96.5" cy="20.4" r="2.7" fill="#C68642"/>
+            <path d="M93.6 19.6h5.8v-1.2a2.9 2.4 0 0 0-5.8 0Z" fill="#1F4E79"/>
+
+            <!-- side stripes and lights -->
+            <rect x="6.5" y="29.5" width="104" height="2" fill="#2B2B2B"/>
+            <rect x="6.5" y="34" width="70" height="1.2" fill="#2B2B2B"/>
+            <rect x="89" y="34" width="21" height="1.2" fill="#2B2B2B"/>
+            <rect x="106.5" y="32.6" width="3.6" height="3.6" rx="1" fill="#FFF3B0" stroke="#C9A227" stroke-width=".6"/>
+            <rect x="6" y="32.6" width="2.6" height="4" rx=".8" fill="#E5483A"/>
+            <rect x="5" y="40" width="7" height="4" rx="1.5" fill="#2B2B2B"/>
+            <rect x="104" y="40" width="8" height="4" rx="1.5" fill="#2B2B2B"/>
+
+            <!-- wheel arches -->
+            <path d="M22 44a10 10 0 0 1 20 0Z" fill="#2B2B2B"/>
+            <path d="M74 44a10 10 0 0 1 20 0Z" fill="#2B2B2B"/>
+
+            <!-- REAR WHEEL — tire fixed at 32,46 r=9; only the hub group rotates -->
+            <g id="signinWheelBack" class="signin-load__wheel">
+              <circle cx="32" cy="46" r="9" fill="#1F2933"/>
+              <circle cx="32" cy="46" r="9" stroke="#0B1218" stroke-width="1.5"/>
+              <g id="signinWheelBackSpin" class="signin-load__wheelSpin">
+                <line x1="32" y1="39.5" x2="32" y2="43" stroke="#DCE4EC" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="38.5" y1="46" x2="35" y2="46" stroke="#DCE4EC" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="32" y1="52.5" x2="32" y2="49" stroke="#DCE4EC" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="25.5" y1="46" x2="29" y2="46" stroke="#DCE4EC" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="32" cy="46" r="3.2" fill="#DCE4EC"/>
+                <circle cx="32" cy="46" r="1.2" fill="#1F2933"/>
+              </g>
+            </g>
+
+            <!-- FRONT WHEEL — tire fixed at 84,46 r=9; only the hub group rotates -->
+            <g id="signinWheelFront" class="signin-load__wheel">
+              <circle cx="84" cy="46" r="9" fill="#1F2933"/>
+              <circle cx="84" cy="46" r="9" stroke="#0B1218" stroke-width="1.5"/>
+              <g id="signinWheelFrontSpin" class="signin-load__wheelSpin">
+                <line x1="84" y1="39.5" x2="84" y2="43" stroke="#DCE4EC" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="90.5" y1="46" x2="87" y2="46" stroke="#DCE4EC" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="84" y1="52.5" x2="84" y2="49" stroke="#DCE4EC" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="77.5" y1="46" x2="81" y2="46" stroke="#DCE4EC" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="84" cy="46" r="3.2" fill="#DCE4EC"/>
+                <circle cx="84" cy="46" r="1.2" fill="#1F2933"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- progress bar (was the thin "road" line; id kept for script.js) -->
+    <div class="signin-load__road">
+      <span class="signin-load__roadFill" id="signinRoadFill"></span>
+    </div>
+
+    <p class="signin-load__text" id="signinText">Opening the verification suite</p>
+    <p class="signin-load__sub" id="signinSub">Preparing your session</p>
+    <p class="signin-load__pct" id="signinPct">0%</p>
+
+  </div>
+</div>
+
+<script src="script.js"></script>
+<!-- specimen carousel: cycles each page's hero specimen through its tools, then back to 01 -->
+<script>
+Array.prototype.forEach.call(document.querySelectorAll("[data-specimen]"), function (spec) {
+
+  var panels = Array.prototype.slice.call(spec.querySelectorAll(".specimen__panel"));
+  var steps  = Array.prototype.slice.call(spec.querySelectorAll("[data-spec-go]"));
+  var label  = spec.querySelector("[data-spec-label]");
+  var app    = document.getElementById("app");
+  var DURATION = 5000;                       /* ms each tool stays on screen */
+  var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+
+  var index = 0, elapsed = 0, last = null;
+  var hovering = false, focused = false, inView = false;
+
+  function show(n) {
+    index = (n + panels.length) % panels.length;
+    elapsed = 0;
+    panels.forEach(function (p, k) {
+      var on = k === index;
+      p.classList.toggle("is-active", on);
+      p.setAttribute("aria-hidden", on ? "false" : "true");
+    });
+    steps.forEach(function (b, k) {
+      var on = k === index;
+      b.classList.toggle("is-active", on);
+      if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+      b.style.setProperty("--p", "0");
+    });
+    if (label) label.textContent = panels[index].getAttribute("data-label");
+  }
+
+  function running() {
+    return inView && !hovering && !focused && !document.hidden && !reduce.matches;
+  }
+
+  function tick(t) {
+    if (last === null) last = t;
+    var dt = Math.min(t - last, 100);        /* no jump after a background tab */
+    last = t;
+    if (running()) {
+      elapsed += dt;
+      if (elapsed >= DURATION) show(index + 1);
+      else steps[index].style.setProperty("--p", (elapsed / DURATION).toFixed(4));
+    }
+    window.requestAnimationFrame(tick);
+  }
+
+  steps.forEach(function (b, k) {
+    b.addEventListener("click", function () { show(k); });
+    b.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      var next = (k + (e.key === "ArrowRight" ? 1 : -1) + steps.length) % steps.length;
+      show(next);
+      steps[next].focus();
+    });
+  });
+
+  /* pause while the reader is looking at or using the record */
+  spec.addEventListener("mouseenter", function () { hovering = true; });
+  spec.addEventListener("mouseleave", function () { hovering = false; });
+  spec.addEventListener("focusin",  function () { focused = true; });
+  spec.addEventListener("focusout", function (e) { if (!spec.contains(e.relatedTarget)) focused = false; });
+
+  /* only runs while the record is on screen (the portal is hidden until sign-in) */
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      inView = entries[0].isIntersecting;
+    }, { threshold: 0.25 }).observe(spec);
+  } else {
+    inView = true;
+  }
+
+  /* every sign-in starts again from tool 01 */
+  if (app && "MutationObserver" in window) {
+    new MutationObserver(function () {
+      if (app.hidden) show(0);
+    }).observe(app, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
+  show(0);
+  window.requestAnimationFrame(tick);
+});
+</script>
+
+<!-- seasonal background layer (add-on, never touches authentication) -->
+<script src="season.js"></script>
+</body>
+</html>

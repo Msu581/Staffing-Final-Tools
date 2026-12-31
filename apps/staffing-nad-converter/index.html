@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>TruScholar → NAD Converter</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#0f172a 100%);min-height:100vh;padding:2rem 1rem}
+.wrapper{max-width:960px;margin:0 auto}
+
+/* HERO HEADER */
+.hero{text-align:center;padding:2.5rem 1rem 2rem;margin-bottom:1.5rem}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(99,179,237,0.15);border:1px solid rgba(99,179,237,0.3);border-radius:50px;padding:6px 16px;font-size:12px;color:#90cdf4;letter-spacing:0.5px;margin-bottom:1rem}
+.hero h1{font-size:32px;font-weight:700;color:#fff;letter-spacing:-0.5px;margin-bottom:8px}
+.hero h1 span{background:linear-gradient(90deg,#63b3ed,#76e4f7,#9f7aea);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:14px;color:#94a3b8;line-height:1.7;max-width:580px;margin:0 auto}
+.hero-pills{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pill{font-size:11px;padding:4px 12px;border-radius:50px;font-weight:500}
+.pill-blue{background:rgba(59,130,246,0.2);color:#93c5fd;border:1px solid rgba(59,130,246,0.3)}
+.pill-green{background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3)}
+.pill-purple{background:rgba(139,92,246,0.2);color:#c4b5fd;border:1px solid rgba(139,92,246,0.3)}
+.pill-amber{background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid rgba(245,158,11,0.3)}
+
+/* CARDS */
+.card{background:rgba(255,255,255,0.04);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:1.5rem;margin-bottom:1rem;transition:border-color 0.2s}
+.card:hover{border-color:rgba(255,255,255,0.18)}
+.section-header{display:flex;align-items:center;gap:10px;margin-bottom:1.25rem}
+.section-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.icon-blue{background:linear-gradient(135deg,#1d4ed8,#3b82f6)}
+.icon-green{background:linear-gradient(135deg,#065f46,#10b981)}
+.icon-purple{background:linear-gradient(135deg,#4c1d95,#8b5cf6)}
+.icon-amber{background:linear-gradient(135deg,#78350f,#f59e0b)}
+.icon-teal{background:linear-gradient(135deg,#134e4a,#14b8a6)}
+.section-title{font-size:14px;font-weight:600;color:#e2e8f0}
+.section-sub{font-size:11px;color:#64748b;margin-top:1px}
+
+/* FORM FIELDS */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;font-weight:500;color:#94a3b8;letter-spacing:0.3px;text-transform:uppercase}
+.req{color:#f87171;margin-left:2px}
+.field input,.field select{
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:8px;
+  padding:8px 12px;
+  font-size:13px;
+  color:#e2e8f0;
+  outline:none;
+  transition:all 0.2s;
+  width:100%;
+}
+.field input::placeholder{color:#475569}
+.field input:focus,.field select:focus{border-color:#3b82f6;background:rgba(59,130,246,0.08);box-shadow:0 0 0 3px rgba(59,130,246,0.15)}
+.field select option{background:#1e293b;color:#e2e8f0}
+
+/* DIVIDER */
+.divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent);margin:1rem 0}
+
+/* FILE UPLOAD */
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dropzone{
+  border:2px dashed rgba(255,255,255,0.15);
+  border-radius:14px;
+  padding:1.75rem 1rem;
+  text-align:center;
+  cursor:pointer;
+  transition:all 0.25s;
+  background:rgba(255,255,255,0.02);
+  position:relative;
+}
+.dropzone:hover{border-color:rgba(99,179,237,0.5);background:rgba(99,179,237,0.05)}
+.dropzone.active{border-color:#63b3ed;background:rgba(99,179,237,0.1);transform:scale(1.01)}
+.dropzone.has-file{border-color:#10b981;border-style:solid;background:rgba(16,185,129,0.08)}
+.dz-icon{font-size:28px;margin-bottom:10px;display:block}
+.dz-title{font-size:13px;font-weight:600;color:#e2e8f0;margin-bottom:4px}
+.dz-sub{font-size:11px;color:#64748b}
+.dz-req{font-size:10px;font-weight:600;color:#f87171;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.2);border-radius:4px;padding:2px 6px;display:inline-block;margin-top:6px}
+.dz-ok{font-size:11px;color:#10b981;font-weight:500;margin-top:6px;display:block}
+
+/* CREDIT LOGIC TABLE */
+.logic-table{width:100%;border-collapse:collapse}
+.logic-table tr{border-bottom:1px solid rgba(255,255,255,0.05)}
+.logic-table tr:last-child{border-bottom:none}
+.logic-table td{padding:8px 10px;font-size:12px;color:#94a3b8}
+.logic-table td:first-child{font-family:monospace;font-size:13px;color:#7dd3fc;font-weight:600;width:70px}
+.tag{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px;letter-spacing:0.3px;margin-right:6px}
+.tag-th{background:rgba(59,130,246,0.2);color:#93c5fd;border:1px solid rgba(59,130,246,0.3)}
+.tag-pr{background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3)}
+.tag-ojt{background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid rgba(245,158,11,0.3)}
+.tag-mix{background:rgba(139,92,246,0.2);color:#c4b5fd;border:1px solid rgba(139,92,246,0.3)}
+.logic-note{margin-top:10px;padding:10px 14px;background:rgba(255,255,255,0.03);border-radius:8px;border-left:3px solid #3b82f6;font-size:11px;color:#64748b;line-height:1.8}
+
+/* GRADE MAP */
+.grade-grid{display:flex;gap:8px;flex-wrap:wrap}
+.grade-chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:6px 12px;font-size:12px}
+.grade-from{font-weight:700;color:#fcd34d;min-width:18px;text-align:center}
+.grade-arrow{color:#475569;font-size:10px}
+.grade-to{font-weight:700;color:#6ee7b7}
+.grade-pts{font-size:10px;color:#475569;margin-left:2px}
+.grade-fail{border-color:rgba(239,68,68,0.3);background:rgba(239,68,68,0.05)}
+.grade-fail .grade-from,.grade-fail .grade-to{color:#fca5a5}
+
+/* CONVERT BUTTON */
+.cvt-wrap{margin:1.5rem 0 0.5rem;position:relative}
+button#cvt{
+  width:100%;
+  padding:14px 24px;
+  font-size:15px;
+  font-weight:700;
+  border:none;
+  border-radius:12px;
+  background:linear-gradient(135deg,#1d4ed8,#3b82f6,#0ea5e9);
+  color:#fff;
+  cursor:pointer;
+  letter-spacing:0.3px;
+  transition:all 0.25s;
+  position:relative;
+  overflow:hidden;
+}
+button#cvt::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#1e40af,#2563eb,#0284c7);opacity:0;transition:opacity 0.25s}
+button#cvt:hover:not(:disabled)::before{opacity:1}
+button#cvt:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 25px rgba(59,130,246,0.4)}
+button#cvt:active:not(:disabled){transform:translateY(0)}
+button#cvt:disabled{background:rgba(255,255,255,0.08);color:#475569;cursor:not-allowed;box-shadow:none}
+button#cvt span{position:relative;z-index:1}
+
+/* ALERTS */
+.alert{margin-top:12px;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:500;line-height:1.6}
+.alert.err{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5}
+.alert.ok{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#6ee7b7}
+.alert.warn{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#fcd34d}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.stat-box{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px 14px;text-align:center}
+.stat-val{font-size:22px;font-weight:700;color:#e2e8f0}
+.stat-val.pass{color:#6ee7b7}
+.stat-val.fail{color:#fca5a5}
+.stat-lbl{font-size:10px;color:#64748b;margin-top:2px;letter-spacing:0.3px;text-transform:uppercase}
+
+/* PREVIEW TABLE */
+.preview-wrap{overflow-x:auto;margin-top:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.08)}
+table.prev{font-size:12px;border-collapse:collapse;width:100%;min-width:750px}
+table.prev th{padding:8px 12px;text-align:left;white-space:nowrap;font-size:10px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;background:rgba(255,255,255,0.03);border-bottom:1px solid rgba(255,255,255,0.08)}
+table.prev td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.04);color:#cbd5e1;white-space:nowrap;font-size:12px}
+table.prev tr:last-child td{border-bottom:none}
+table.prev tr:hover td{background:rgba(255,255,255,0.03)}
+.result-pass{color:#6ee7b7;font-weight:600}
+.result-fail{color:#fca5a5;font-weight:600}
+
+/* INFO NOTE */
+.info-note{font-size:11px;color:#475569;margin-top:1rem;line-height:1.8;padding:12px 16px;background:rgba(255,255,255,0.02);border-radius:8px;border:1px solid rgba(255,255,255,0.06)}
+.info-note b{color:#64748b}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">⚡ Medhavi Skills University · Assessment & Certification</div>
+  <h1>TruScholar <span>→ NAD</span> Converter</h1>
+  <p>Convert TruScholar learner data and gradesheets into NAD-compliant format instantly — with full credit logic, auto RESULT computation, and dynamic subject columns.</p>
+  <div class="hero-pills">
+    <span class="pill pill-blue">TH / PR / OJT Credit Logic</span>
+    <span class="pill pill-green">Auto Pass / Fail Detection</span>
+    <span class="pill pill-purple">Dynamic Subject Columns</span>
+    <span class="pill pill-amber">200 NAD Fields Mapped</span>
+  </div>
+</div>
+
+<!-- ORG DETAILS -->
+<div class="card">
+  <div class="section-header">
+    <div class="section-icon icon-blue">🏛</div>
+    <div><div class="section-title">Organisation Details</div><div class="section-sub">Pre-filled with MSU defaults — update if needed</div></div>
+  </div>
+  <div class="grid2">
+    <div class="field" style="grid-column:1/-1"><label>University name <span class="req">*</span></label><input id="org_name" value="Medhavi Skills University"></div>
+    <div class="field" style="grid-column:1/-1"><label>Full address <span class="req">*</span></label><input id="org_address" value="Bazar, Topakhani, Lower Chisopani, Singtam, Sikkim 737134"></div>
+    <div class="field"><label>City <span class="req">*</span></label><input id="org_city" value="Singtam"></div>
+    <div class="field"><label>State <span class="req">*</span></label><input id="org_state" value="Sikkim"></div>
+    <div class="field"><label>PIN Code <span class="req">*</span></label><input id="org_pin" value="737134"></div>
+    <div class="field"><label>ORG Code <span style="font-size:10px;color:#475569">(NAD assigned, optional)</span></label><input id="org_code" placeholder="e.g. MSU001"></div>
+  </div>
+</div>
+
+<!-- BATCH CONFIG -->
+<div class="card">
+  <div class="section-header">
+    <div class="section-icon icon-purple">📋</div>
+    <div><div class="section-title">Batch Configuration</div><div class="section-sub">Applied uniformly to all students in this upload &nbsp;·&nbsp; <span style="color:#f87171">*</span> mandatory &nbsp;·&nbsp; others optional</div></div>
+  </div>
+  <div class="grid3">
+    <div class="field">
+      <label>Semester <span class="req">*</span></label>
+      <select id="sem"><option value="">— select —</option><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option><option>VI</option><option>VII</option><option>VIII</option></select>
+    </div>
+    <div class="field"><label>Exam Year <span class="req">*</span></label><input id="exam_year" type="number" placeholder="e.g. 2025"></div>
+    <div class="field">
+      <label>Exam Month <span class="req">*</span></label>
+      <select id="exam_month">
+        <option value="">— select —</option>
+        <option>January</option><option>February</option><option>March</option><option>April</option>
+        <option>May</option><option>June</option><option>July</option><option>August</option>
+        <option>September</option><option>October</option><option>November</option><option>December</option>
+      </select>
+    </div>
+    <div class="field"><label>Academic Session <span class="req">*</span></label><input id="session" placeholder="e.g. 2024-25"></div>
+    <div class="field"><label>Admission Year <span class="req">*</span></label><input id="admission_year" type="number" placeholder="e.g. 2024"></div>
+    <div class="field"><label>Academic Course ID <span class="req">*</span></label><input id="academic_course_id" placeholder="NAD course ID"></div>
+    <div class="field"><label>Department <span class="req">*</span></label><input id="department" placeholder="e.g. School of Design"></div>
+    <div class="field"><label>Date of Result (DOR) <span class="req">*</span></label><input id="dor" type="date"></div>
+    <div class="field">
+      <label>Exam Type <span class="req">*</span></label>
+      <select id="exam_type"><option>Regular</option><option>Ex-Student</option><option>Supplementary</option><option>Improvement</option></select>
+    </div>
+    <div class="field">
+      <label>Skill Level / NCRF Level <span class="req">*</span></label>
+      <select id="skill_level">
+        <option value="">— select —</option>
+        <option>4.5</option><option>5</option><option>5.5</option>
+        <option>6</option><option>6.5</option><option>7</option><option>8</option>
+      </select>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div style="font-size:11px;color:#475569;margin-bottom:10px;font-weight:500">OPTIONAL FIELDS</div>
+  <div class="grid3">
+    <div class="field"><label>Date of Issue (DOI)</label><input id="doi" type="date"></div>
+    <div class="field"><label>Date of Verification (DOV)</label><input id="dov" type="date"></div>
+    <div class="field"><label>CGPA Scale</label><input id="cgpa_scale" placeholder="e.g. 10"></div>
+    <div class="field">
+      <label>CSV Month</label>
+      <select id="csv_month">
+        <option value="">— select —</option>
+        <option>January</option><option>February</option><option>March</option><option>April</option>
+        <option>May</option><option>June</option><option>July</option><option>August</option>
+        <option>September</option><option>October</option><option>November</option><option>December</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- FILE UPLOAD -->
+<div class="card">
+  <div class="section-header">
+    <div class="section-icon icon-green">📂</div>
+    <div><div class="section-title">Upload TruScholar Files</div><div class="section-sub">Both files are required to proceed</div></div>
+  </div>
+  <div class="upload-grid">
+    <div class="dropzone" id="dz1" onclick="document.getElementById('fi1').click()">
+      <span class="dz-icon">📊</span>
+      <div class="dz-title">Learner Data File</div>
+      <div class="dz-sub">Input_File-Learner_Data_*.xlsx</div>
+      <div class="dz-req">REQUIRED</div>
+      <div class="dz-ok" id="dz1ok" style="display:none">✓ File loaded</div>
+      <input type="file" id="fi1" accept=".xlsx,.xls" style="display:none">
+    </div>
+    <div class="dropzone" id="dz2" onclick="document.getElementById('fi2').click()">
+      <span class="dz-icon">📋</span>
+      <div class="dz-title">Gradesheet File</div>
+      <div class="dz-sub">Input_File-Gradesheet_*.xlsx</div>
+      <div class="dz-req">REQUIRED</div>
+      <div class="dz-ok" id="dz2ok" style="display:none">✓ File loaded</div>
+      <input type="file" id="fi2" accept=".xlsx,.xls" style="display:none">
+    </div>
+  </div>
+</div>
+
+<!-- CREDIT LOGIC -->
+<div class="card">
+  <div class="section-header">
+    <div class="section-icon icon-amber">🔢</div>
+    <div><div class="section-title">Credit & Marks Placement Logic</div><div class="section-sub">How TruScholar credit strings map to NAD TH / PR fields</div></div>
+  </div>
+  <table class="logic-table">
+    <tr>
+      <td>x-0-0</td>
+      <td><span class="tag tag-th">Theory</span>Marks → TH_MRKS &nbsp;|&nbsp; MAX → TH_MAX &nbsp;|&nbsp; Credits = x</td>
+    </tr>
+    <tr>
+      <td>0-y-0</td>
+      <td><span class="tag tag-pr">Practical</span>Marks → PR_MRKS &nbsp;|&nbsp; MAX → PR_MAX &nbsp;|&nbsp; Credits = y</td>
+    </tr>
+    <tr>
+      <td>0-0-z</td>
+      <td><span class="tag tag-ojt">OJT → PR</span>Treated as Practical &nbsp;|&nbsp; Marks → PR_MRKS &nbsp;|&nbsp; Credits = z</td>
+    </tr>
+    <tr>
+      <td>x-y-z</td>
+      <td><span class="tag tag-mix">Mixed</span>Theory wins if x ≥ y+z &nbsp;|&nbsp; Tiebreaker = Theory &nbsp;|&nbsp; Total credits = x+y+z</td>
+    </tr>
+  </table>
+  <div class="logic-note">
+    <strong style="color:#93c5fd">Computation rules:</strong> &nbsp;
+    SUBn_CREDIT = a+b+c (numeric total) &nbsp;·&nbsp; SUBn_CREDIT_POINTS = grade points × (a+b+c) &nbsp;·&nbsp;
+    TOT_MRKS = Σ obtained marks per subject &nbsp;·&nbsp;
+    TOT_MAX = Σ max marks per subject &nbsp;·&nbsp;
+    SGPA = Σ credit points ÷ Σ credits &nbsp;·&nbsp;
+    <strong style="color:#fca5a5">RESULT = Fail if any subject grade = F</strong>
+  </div>
+</div>
+
+<!-- CONVERT -->
+<div class="cvt-wrap">
+  <button id="cvt" disabled onclick="runConvert()">
+    <span>⚡ Convert & Download NAD File</span>
+  </button>
+</div>
+
+<div id="alert" style="display:none"></div>
+<div id="stats" style="display:none" class="stats-row"></div>
+<div id="preview" style="display:none" class="card" style="margin-top:12px"></div>
+
+<div class="info-note">
+  <b>Mandatory:</b> University name, Address, City, State, PIN, SEM, YEAR, MONTH, SESSION, ADMISSION_YEAR, ACADEMIC_COURSE_ID, DEPARTMENT, DOR, EXAM_TYPE &nbsp;·&nbsp;
+  <b>Optional:</b> ORG_CODE, DOI, DOV, CGPA_SCALE, CSV_MONTH &nbsp;·&nbsp;
+  <b>Always blank:</b> ORG_NAME_L, COURSE_SUBTITLE, STREAM_SECOND, SPECIALIZATION, LOCKER_ID, PH, STUDENT_ADDRESS, PHOTO, THESIS, CERT_NO, CE/VV fields, SUBn_GRACE, CGPA, DIVISION, GRADE
+</div>
+
+</div><!-- /wrapper -->
+
+<script>
+const MANDATORY=[
+  {id:"org_name",label:"University name"},{id:"org_city",label:"City"},
+  {id:"org_state",label:"State"},{id:"org_pin",label:"PIN"},
+  {id:"sem",label:"Semester"},{id:"exam_year",label:"Exam year"},
+  {id:"exam_month",label:"Exam month"},{id:"session",label:"Academic session"},
+  {id:"admission_year",label:"Admission year"},{id:"academic_course_id",label:"Academic Course ID"},
+  {id:"department",label:"Department"},{id:"dor",label:"Date of Result"},
+  {id:"exam_type",label:"Exam type"},
+  {id:"skill_level",label:"Skill Level / NCRF Level"}
+];
+let learnerData=null,gradeData=null;
+
+function parseCredits(s){
+  if(s===null||s===undefined||s==="")return{th:0,pr:0,ojt:0,total:1,isTheory:true,str:"1-0-0"};
+  const str=String(s).trim();
+  const parts=str.split("-").map(v=>parseInt(v)||0);
+  let th=0,pr=0,ojt=0;
+  if(parts.length>=3){[th,pr,ojt]=parts;}
+  else if(parts.length===2){[th,pr]=parts;}
+  else{th=parts[0]||0;}
+  const total=th+pr+ojt||1;
+  return{th,pr,ojt,total,isTheory:(th>=pr+ojt),str};
+}
+function excelSerialToDate(serial){
+  const d=new Date(Math.round((serial-25569)*86400*1000));
+  if(isNaN(d.getTime()))return"";
+  return fmtLocalDate(d);
+}
+function fmtLocalDate(d){
+  // Add 1 day to correct Excel/timezone off-by-one
+  const corrected=new Date(d.getTime());
+  corrected.setDate(corrected.getDate()+1);
+  const y=corrected.getFullYear();
+  const m=String(corrected.getMonth()+1).padStart(2,'0');
+  const day=String(corrected.getDate()).padStart(2,'0');
+  return`${day}/${m}/${y}`;
+}
+function fmtDate(v){
+  if(!v&&v!==0)return"";
+  // JS Date object (cellDates:true) — use LOCAL date to avoid UTC timezone shift
+  if(v instanceof Date){if(isNaN(v.getTime()))return"";return fmtLocalDate(v);}
+  // Excel serial number (numeric)
+  if(typeof v==="number"&&v>1&&v<2958466)return excelSerialToDate(v);
+  const s=String(v).trim();
+  if(!s||s==="nan"||s==="NaN"||s.includes("Invalid"))return"";
+  // Already DD/MM/YYYY
+  if(/^\d{2}\/\d{2}\/\d{4}$/.test(s))return s;
+  // YYYY-MM-DD → DD/MM/YYYY + 1 day
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)){
+    const d=new Date(s.slice(0,10));
+    d.setDate(d.getDate()+1);
+    const y=d.getFullYear();
+    const mo=String(d.getMonth()+1).padStart(2,'0');
+    const dy=String(d.getDate()).padStart(2,'0');
+    return`${dy}/${mo}/${y}`;
+  }
+  // DD-MM-YYYY → DD/MM/YYYY + 1 day
+  if(/^\d{2}-\d{2}-\d{4}/.test(s)){
+    const p=s.split("-");
+    const d=new Date(`${p[2]}-${p[1]}-${p[0]}`);
+    d.setDate(d.getDate()+1);
+    const y=d.getFullYear();
+    const mo=String(d.getMonth()+1).padStart(2,'0');
+    const dy=String(d.getDate()).padStart(2,'0');
+    return`${dy}/${mo}/${y}`;
+  }
+  return s;
+}
+function gv(id){return(document.getElementById(id).value||"").trim();}
+function validateMandatory(){
+  const m=[];
+  for(const f of MANDATORY){if(!gv(f.id))m.push(f.label);}
+  return m;
+}
+function pad(n){return String(n).padStart(2,'0');}
+
+// Detect subjects dynamically — no upper limit of 5, scans up to 20
+function detectSubjects(lr,gr){
+  const subs=[];
+  for(let s=1;s<=20;s++){
+    const p=pad(s);
+    const name=(gr&&gr[`SUBJ_NAME__${p}`])||lr[`SUBJ_NAME__1__${s}`];
+    if(!name||String(name).trim()===""||String(name).trim()==="nan")break;
+    const grSuffix=gr?`__${p}`:`__1__${s}`;
+    const lrSuffix=`__1__${s}`;
+    subs.push({
+      name:String(name).trim(),
+      code:String((gr?gr[`SUBJ_CODE${grSuffix}`]:lr[`SUBJ_CODE${lrSuffix}`])||"").trim(),
+      maxMarks:Number((gr?gr[`MAX_MARKS_TH${grSuffix}`]:lr[`MAX_MARKS_TH${lrSuffix}`]))||100,
+      creditStr:(gr?gr[`MAX_CREDS_TH${grSuffix}`]:lr[`MAX_CREDS_TH${lrSuffix}`])||"",
+      obtMarks:Number((gr?gr[`OBT_CREDS_TH${grSuffix}`]:lr[`OBT_CREDS_TH${lrSuffix}`]))||0,
+      gradeTs:String((gr?gr[`GRD_LETTR_TH${grSuffix}`]:lr[`GRD_LETTR_TH${lrSuffix}`])||"").trim(),
+      gradePoints:Number((gr?gr[`GRD_POINT_TH${grSuffix}`]:lr[`GRD_POINT_TH${lrSuffix}`]))||0,
+      creditPoints:Number((gr?gr[`CRD_POINT_TH${grSuffix}`]:lr[`CRD_POINT_TH${lrSuffix}`]))||0
+    });
+  }
+  return subs;
+}
+
+// detectMaxSubjects: scan both learner and gradesheet rows combined
+function detectMaxSubjects(lRows,gRows){
+  let mx=0;
+  // scan learner rows
+  for(const lr of lRows){const n=detectSubjects(lr,null).length;if(n>mx)mx=n;}
+  // scan gradesheet rows
+  if(gRows){for(const gr of gRows){
+    for(let s=1;s<=20;s++){
+      const p=pad(s);
+      const name=gr[`SUBJ_NAME__${p}`];
+      if(!name||String(name).trim()===""||String(name).trim()==="nan"){mx=Math.max(mx,s-1);break;}
+      if(s===20)mx=Math.max(mx,20);
+    }
+  }}
+  return mx||1;
+}
+
+function convertRow(lr,gr,org,batch,maxSubs){
+  const subs=detectSubjects(lr,gr);
+
+  // All totals computed dynamically from subjects — no hardcoded limit
+  let totMrks=0,totMax=0,totMin=0;
+  let totTHMax=0,totTHMin=0,totTHMrks=0;
+  let totPRMax=0,totPRMin=0,totPRMrks=0;
+  let totCredit=0,totCreditPoints=0;
+  let hasF=false;
+  const failReasons=[];
+  const subRows={};
+
+  subs.forEach((sub,idx)=>{
+    const n=idx+1;
+    const c=parseCredits(sub.creditStr);
+    const maxM=Number(sub.maxMarks)||100;
+    const minM=Math.round(maxM*0.4);
+    const obtM=Number(sub.obtMarks)||0;
+    const gi={n:sub.gradeTs,p:sub.gradePoints};
+
+    if(sub.gradeTs==="F"){
+      hasF=true;
+      failReasons.push(`${sub.name} (Obtained: ${obtM}, Grade: F)`);
+    }
+
+    const cp=Number(sub.creditPoints)||0;
+
+    // TOT = sum of all obtained marks across all subjects
+    totMrks+=obtM;
+    // TOT_MAX = sum of all max marks across all subjects
+    totMax+=maxM;
+    // TOT_MIN = sum of all min marks across all subjects
+    totMin+=minM;
+
+    totCredit+=c.total;
+    totCreditPoints+=cp;
+
+    // TH vs PR split
+    if(c.isTheory){
+      totTHMax+=maxM;totTHMin+=minM;totTHMrks+=obtM;
+    } else {
+      totPRMax+=maxM;totPRMin+=minM;totPRMrks+=obtM;
+    }
+
+    Object.assign(subRows,{
+      [`SUB${n}NM`]:sub.name,
+      [`SUB${n}`]:sub.code,
+      [`SUB${n}MAX`]:maxM,
+      [`SUB${n}MIN`]:minM,
+      [`SUB${n}_TH_MAX`]:c.isTheory?maxM:"",
+      [`SUB${n}_TH_MIN`]:c.isTheory?minM:"",
+      [`SUB${n}_TH_MRKS`]:c.isTheory?obtM:"",
+      [`SUB${n}_PR_MAX`]:!c.isTheory?maxM:"",
+      [`SUB${n}_PR_MIN`]:!c.isTheory?minM:"",
+      [`SUB${n}_PR_MRKS`]:!c.isTheory?obtM:"",
+      [`SUB${n}_CE_MAX`]:"",
+      [`SUB${n}_CE_MIN`]:"",
+      [`SUB${n}_CE_MRKS`]:"",
+      [`SUB${n}_VV_MAX`]:"",
+      [`SUB${n}_VV_MIN`]:"",
+      [`SUB${n}_VV_MRKS`]:"",
+      [`SUB${n}_TOT`]:obtM,
+      [`SUB${n}_STATUS`]:obtM>=minM?"P":"F",
+      [`SUB${n}_GRADE`]:gi.n,
+      [`SUB${n}_GRADE_POINTS`]:gi.p,
+      [`SUB${n}_CREDIT`]:c.total,
+      [`SUB${n}_CREDIT_POINTS`]:cp,
+      [`SUB${n}_GRACE`]:""
+    });
+  });
+
+  // Fill blank slots up to maxSubs so all rows have same column count
+  for(let n=subs.length+1;n<=maxSubs;n++){
+    ["NM","","MAX","MIN","_TH_MAX","_TH_MIN","_TH_MRKS","_PR_MAX","_PR_MIN","_PR_MRKS",
+     "_CE_MAX","_CE_MIN","_CE_MRKS","_VV_MAX","_VV_MIN","_VV_MRKS",
+     "_TOT","_STATUS","_GRADE","_GRADE_POINTS","_CREDIT","_CREDIT_POINTS","_GRACE"]
+    .forEach(sfx=>subRows[`SUB${n}${sfx}`]="");
+  }
+
+  const sgpa=gr?(Number(gr["SGPA"])||parseFloat((totCredit>0?totCreditPoints/totCredit:0).toFixed(6))):parseFloat((totCredit>0?totCreditPoints/totCredit:0).toFixed(6));
+  const pct=gr?(Number(gr["PERCENTAGE"])||0):(Number(lr["PERCENTAGE__1"])||0);
+  const enrollNo=gr?String(gr["ENROLLMENT_NO"]||""):String(lr["ENROLLMENT_NO"]||"");
+  const dob=fmtDate(lr["DATE_OF_BIRTH"]||lr["DOB"]||"");
+  return{
+    ORG_CODE:org.code,ORG_NAME:org.name,ORG_NAME_L:"",
+    ORG_ADDRESS:org.address,ORG_CITY:org.city,ORG_STATE:org.state,ORG_PIN:org.pin,
+    ACADEMIC_COURSE_ID:batch.courseId,COURSE_NAME:lr["PROGRAM_NAME"]||"",
+    COURSE_NAME_L:"",COURSE_SUBTITLE:"",STREAM:lr["DEPARTMENT_NAME"]||"",
+    STREAM_L:"",STREAM_SECOND:"",STREAM_SECOND_L:"",
+    SPECIALIZATION_MAJOR:"",SPECIALIZATION_MINOR:"",
+    SESSION:batch.session||(lr["ACADEMIC_YEAR__1"]||""),DEPARTMENT:batch.department,
+    REGN_NO:enrollNo,RROLL:enrollNo,LOCKER_ID:"",
+    ABC_ACCOUNT_ID:String(lr["ABC_ID"]||""),
+    CNAME:lr["FIRST_NAME"]||"",GENDER:lr["GENDER"]||"",
+    DOB:dob,
+    BLOOD_GROUP:lr["BLOOD_GROUP"]||"",CASTE:lr["CASTE"]||"",RELIGION:lr["RELIGION"]||"",
+    NATIONALITY:lr["COUNTRY_CODE"]||"IN",PH:"",
+    MOBILE:lr["CONTACT_NUMBER"]||"",EMAIL:lr["CONTACT_EMAIL"]||"",
+    FNAME:lr["FATHER_NAME"]||"",MNAME:lr["MOTHER_NAME"]||"",GNAME:lr["FATHER_NAME"]||"",
+    STUDENT_ADDRESS:"",PHOTO:"",MRKS_REC_STATUS:"O",
+    RESULT:hasF?"Fail":"Pass",
+    YEAR:batch.year,MONTH:batch.month,DIVISION:"",GRADE:"",PERCENT:pct,
+    DOR:batch.dor,DOI:batch.doi,DOV:batch.dov,DOP:"",DOQ:"",DOS:"",
+    THESIS:"",CERT_NO:"",SEM:batch.sem,EXAM_TYPE:batch.examType,TERM_TYPE:"Semester",
+    TOT:totMrks,TOT_MAX:totMax,TOT_MIN:totMin,TOT_MRKS:totMrks,TOT_MRKS_WRDS:"",
+    TOT_TH_MAX:totTHMax||"",TOT_TH_MIN:totTHMin||"",TOT_TH_MRKS:totTHMrks||"",
+    TOT_PR_MAX:totPRMax||"",TOT_PR_MIN:totPRMin||"",TOT_PR_MRKS:totPRMrks||"",
+    TOT_CE_MAX:"",TOT_CE_MIN:"",TOT_CE_MRKS:"",TOT_VV_MAX:"",TOT_VV_MIN:"",TOT_VV_MRKS:"",
+    GRAND_TOT_MAX:totMax,GRAND_TOT_MIN:totMin,GRAND_TOT_MRKS:totMrks,
+    TOT_CREDIT:gr?(Number(gr["TOTAL_OBT_CREDITS"])||totCredit):totCredit,
+    TOT_CREDIT_POINTS:totCreditPoints,
+    GRAND_TOT_CREDIT:gr?(Number(gr["TOTAL_OBT_CREDITS"])||totCredit):totCredit,
+    GRAND_TOT_CREDIT_POINTS:(gr?(Number(gr["TOTAL_OBT_CREDITS"])||totCredit):totCredit)*10,
+    CGPA:"",CGPA_SCALE:batch.cgpaScale,SGPA:sgpa,
+    ...subRows,
+    ADMISSION_YEAR:batch.admissionYear||(lr["ADMISSION_YEAR"]||""),CSV_MONTH:batch.csvMonth,
+    Conversion_Status_from_Truscholar_to_NAD:hasF?"FAIL":"PASS",
+    Convesion_Fail_Reason:hasF?failReasons.join(" | "):"",
+    SKILL_LEVEL:batch.skillLevel,
+    NCRF_LEVEL:batch.skillLevel
+  };
+}
+function readFile(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=e=>{
+      try{
+        const wb=XLSX.read(e.target.result,{type:"binary",cellDates:true});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        res(XLSX.utils.sheet_to_json(ws,{defval:""}));
+      }catch(err){rej(err);}
+    };
+    r.onerror=rej;r.readAsBinaryString(file);
+  });
+}
+function checkBothReady(){if(learnerData&&gradeData)document.getElementById("cvt").disabled=false;}
+
+document.getElementById("fi1").addEventListener("change",function(){
+  if(this.files[0]){
+    learnerData=this.files[0];
+    document.getElementById("dz1").classList.add("has-file");
+    document.getElementById("dz1ok").textContent="✓ "+this.files[0].name;
+    document.getElementById("dz1ok").style.display="block";
+    checkBothReady();
+  }
+});
+document.getElementById("fi2").addEventListener("change",function(){
+  if(this.files[0]){
+    gradeData=this.files[0];
+    document.getElementById("dz2").classList.add("has-file");
+    document.getElementById("dz2ok").textContent="✓ "+this.files[0].name;
+    document.getElementById("dz2ok").style.display="block";
+    checkBothReady();
+  }
+});
+["dz1","dz2"].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener("dragover",e=>{e.preventDefault();el.classList.add("active");});
+  el.addEventListener("dragleave",()=>el.classList.remove("active"));
+  el.addEventListener("drop",e=>{
+    e.preventDefault();el.classList.remove("active");
+    const f=e.dataTransfer.files[0];if(!f)return;
+    const isF1=(id==="dz1");
+    if(isF1){learnerData=f;document.getElementById("dz1ok").textContent="✓ "+f.name;document.getElementById("dz1ok").style.display="block";}
+    else{gradeData=f;document.getElementById("dz2ok").textContent="✓ "+f.name;document.getElementById("dz2ok").style.display="block";}
+    document.getElementById(id).classList.add("has-file");
+    checkBothReady();
+  });
+});
+
+async function runConvert(){
+  const alertEl=document.getElementById("alert");
+  const statsEl=document.getElementById("stats");
+  const previewEl=document.getElementById("preview");
+  alertEl.style.display="none";statsEl.style.display="none";previewEl.style.display="none";
+  const missing=validateMandatory();
+  if(missing.length>0){
+    alertEl.className="alert warn";
+    alertEl.innerHTML="⚠ &nbsp;Please fill mandatory fields: <b>"+missing.join(", ")+"</b>";
+    alertEl.style.display="block";return;
+  }
+  document.getElementById("cvt").disabled=true;
+  document.getElementById("cvt").querySelector("span").textContent="⏳ Converting...";
+  const org={code:gv("org_code"),name:gv("org_name"),address:gv("org_address"),city:gv("org_city"),state:gv("org_state"),pin:parseInt(gv("org_pin"))||737134};
+  const batch={sem:gv("sem"),year:gv("exam_year"),month:gv("exam_month"),session:gv("session"),admissionYear:gv("admission_year"),courseId:gv("academic_course_id"),department:gv("department"),dor:gv("dor"),doi:gv("doi"),dov:gv("dov"),cgpaScale:gv("cgpa_scale"),examType:gv("exam_type"),csvMonth:gv("csv_month"),skillLevel:gv("skill_level")};
+  try{
+    const lRows=await readFile(learnerData);
+    const gRows=await readFile(gradeData);
+    const gLookup={};
+    for(const g of gRows){const k=String(g["ENROLLMENT_NO"]||"").trim();if(k)gLookup[k]=g;}
+    const maxSubs=detectMaxSubjects(lRows,gRows);
+
+    // ── Analytics counters ──────────────────────────────
+    let passCount=0,failCount=0;
+    let withABC=0,withoutABC=0;
+    let withDOB=0,withoutDOB=0;
+    let totalThSubs=0,totalPrSubs=0;
+    let grandMaxAll=0,grandMaxTH=0,grandMaxPR=0;
+
+    const output=[];
+    for(const lr of lRows){
+      let gr=gLookup[String(lr["ENROLLMENT_NO"]||"").trim()]||null;
+      if(!gr){
+        const em=String(lr["CONTACT_EMAIL"]||"").toLowerCase().trim();
+        const nm=String(lr["FIRST_NAME"]||"").toLowerCase().trim();
+        for(const g of gRows){
+          if(em&&(g["EMAIL"]||"").toLowerCase()===em){gr=g;break;}
+          if(nm&&(g["NAME"]||"").toLowerCase()===nm){gr=g;break;}
+        }
+      }
+      const row=convertRow(lr,gr,org,batch,maxSubs);
+
+      // Pass/Fail
+      if(row.Conversion_Status_from_Truscholar_to_NAD==="FAIL")failCount++;else passCount++;
+
+      // ABC ID
+      const abc=String(row.ABC_ACCOUNT_ID||"").trim();
+      if(abc&&abc!=="nan")withABC++;else withoutABC++;
+
+      // DOB
+      const dob=String(row.DOB||"").trim();
+      if(dob&&dob!=="nan"&&dob!=="")withDOB++;else withoutDOB++;
+
+      // Subject analytics — count TH/PR per row and accumulate max marks
+      const subs=detectSubjects(lr,gr);
+      subs.forEach(sub=>{
+        const c=parseCredits(sub.creditStr);
+        const maxM=Number(sub.maxMarks)||100;
+        grandMaxAll+=maxM;
+        if(c.isTheory){totalThSubs++;grandMaxTH+=maxM;}
+        else{totalPrSubs++;grandMaxPR+=maxM;}
+      });
+
+      // Tag missing data in the row for Excel highlighting (add helper cols)
+      row._missingABC=(!abc||abc==="nan")?1:0;
+      row._missingDOB=(!dob||dob==="nan"||dob==="")?1:0;
+
+      output.push(row);
+    }
+
+    // ── Build Excel with row highlighting ───────────────
+    // Remove internal helper cols before writing
+    const cleanOutput=output.map(r=>{
+      const o={...r};delete o._missingABC;delete o._missingDOB;return o;
+    });
+    const ws=XLSX.utils.json_to_sheet(cleanOutput);
+    const range=XLSX.utils.decode_range(ws['!ref']);
+
+    // Build header index map
+    const headers={};
+    for(let c=range.s.c;c<=range.e.c;c++){
+      const cell=ws[XLSX.utils.encode_cell({r:0,c})];
+      if(cell&&cell.v)headers[cell.v]=c;
+    }
+    const abcCol=headers["ABC_ACCOUNT_ID"];
+    const dobCol=headers["DOB"];
+
+    // Yellow fill for missing ABC, orange fill for missing DOB
+    const yellowFill={patternType:"solid",fgColor:{rgb:"FFFF00"},bgColor:{rgb:"FFFF00"}};
+    const orangeFill={patternType:"solid",fgColor:{rgb:"FFA500"},bgColor:{rgb:"FFA500"}};
+    const redFill={patternType:"solid",fgColor:{rgb:"FF4444"},bgColor:{rgb:"FF4444"}};
+
+    output.forEach((row,i)=>{
+      const r=i+1; // 0=header, data starts at 1
+      if(row._missingABC&&abcCol!==undefined){
+        const addr=XLSX.utils.encode_cell({r,c:abcCol});
+        if(!ws[addr])ws[addr]={t:"s",v:""};
+        ws[addr].s={fill:yellowFill,font:{bold:true}};
+      }
+      if(row._missingDOB&&dobCol!==undefined){
+        const addr=XLSX.utils.encode_cell({r,c:dobCol});
+        if(!ws[addr])ws[addr]={t:"s",v:""};
+        ws[addr].s={fill:orangeFill,font:{bold:true}};
+      }
+    });
+
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,"NAD Data");
+
+    const ts=new Date().toISOString().slice(0,10).replace(/-/g,"");
+    XLSX.writeFile(wb,`NAD_Output_${ts}.xlsx`);
+
+    alertEl.className="alert ok";
+    alertEl.innerHTML=`✅ &nbsp;Conversion complete! &nbsp;<b>NAD_Output_${ts}.xlsx</b> downloaded successfully.`;
+    alertEl.style.display="block";
+
+    // ── On-screen stats panel ────────────────────────────
+    statsEl.innerHTML=`
+      <div class="stat-box"><div class="stat-val">${output.length}</div><div class="stat-lbl">Total Records</div></div>
+      <div class="stat-box"><div class="stat-val">${maxSubs}</div><div class="stat-lbl">Max Subjects</div></div>
+      <div class="stat-box"><div class="stat-val pass">${passCount}</div><div class="stat-lbl">Pass</div></div>
+      <div class="stat-box"><div class="stat-val fail">${failCount}</div><div class="stat-lbl">Fail</div></div>
+    `;
+    statsEl.style.display="grid";
+
+    // Extended analytics card
+    previewEl.innerHTML=`
+      <div class="section-header" style="margin-bottom:14px">
+        <div class="section-icon icon-teal" style="font-size:14px">📊</div>
+        <div><div class="section-title">Conversion Analytics</div>
+        <div class="section-sub">${maxSubs} subject columns generated</div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px">
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 14px">
+          <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:8px;font-weight:600">📚 Subjects</div>
+          <div style="font-size:13px;color:#e2e8f0;line-height:2">
+            Max subjects per student: <b style="color:#7dd3fc">${maxSubs}</b><br>
+            Theory subject entries: <b style="color:#93c5fd">${totalThSubs}</b><br>
+            Practical / OJT entries: <b style="color:#6ee7b7">${totalPrSubs}</b>
+          </div>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 14px">
+          <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:8px;font-weight:600">🎯 Maximum Marks</div>
+          <div style="font-size:13px;color:#e2e8f0;line-height:2">
+            All subjects total: <b style="color:#fcd34d">${grandMaxAll}</b><br>
+            Theory subjects: <b style="color:#93c5fd">${grandMaxTH}</b><br>
+            Practical / OJT: <b style="color:#6ee7b7">${grandMaxPR}</b>
+          </div>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 14px">
+          <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:8px;font-weight:600">⚠️ Data Completeness</div>
+          <div style="font-size:13px;color:#e2e8f0;line-height:2">
+            With ABC ID: <b style="color:#6ee7b7">${withABC}</b> &nbsp;|&nbsp; Missing: <b style="color:#fcd34d">${withoutABC}</b><br>
+            With DOB: <b style="color:#6ee7b7">${withDOB}</b> &nbsp;|&nbsp; Missing: <b style="color:#fca5a5">${withoutDOB}</b>
+          </div>
+        </div>
+      </div>
+
+      ${withoutABC>0||withoutDOB>0?`
+      <div style="padding:10px 14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:8px;font-size:12px;color:#fcd34d;line-height:1.8">
+        ⚠️ &nbsp;<b>${withoutABC}</b> record(s) missing ABC ID — highlighted in <b>YELLOW</b> in the Excel output.<br>
+        ⚠️ &nbsp;<b>${withoutDOB}</b> record(s) missing DOB — highlighted in <b>ORANGE</b> in the Excel output.
+      </div>`:""}
+    `;
+    previewEl.style.display="block";
+  }catch(err){
+    alertEl.className="alert err";
+    alertEl.innerHTML="❌ &nbsp;Conversion failed: "+err.message;
+    alertEl.style.display="block";
+  }finally{
+    document.getElementById("cvt").disabled=false;
+    document.getElementById("cvt").querySelector("span").textContent="⚡ Convert & Download NAD File";
+  }
+}
+</script>
+<script src="../../portal-bar.js" data-page="staffing"></script>
+</body>
+</html>
